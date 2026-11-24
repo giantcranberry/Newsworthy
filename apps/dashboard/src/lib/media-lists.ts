@@ -21,10 +21,13 @@ import {
   curatedListMembers,
   curatedJournalistSends,
   releaseMediaLists,
+  pitchSends,
+  suppressions,
+  company,
   CURATED_SEND_WINDOW_DAYS,
 } from '@/db/schema'
 import { and, asc, desc, eq, ilike, inArray, isNull, notInArray, or, sql, type SQL } from 'drizzle-orm'
-import { randomUUID } from 'crypto'
+import { createHash, randomUUID } from 'crypto'
 
 export { CURATED_LIST_NAME, CURATED_SEND_WINDOW_DAYS } from '@/db/schema'
 
@@ -71,6 +74,30 @@ function curatedRecentlySent(companyId: number): SQL {
       and ${curatedJournalistSends.curatedJournalistId} = ${curatedJournalists.id}
       and ${curatedJournalistSends.sentAt} > ${curatedWindowStart}
   )`
+}
+
+/** md5 of the normalized address; the key for pitch_sends and suppressions. */
+export function emailMd5(email: string) {
+  return createHash('md5').update(email.trim().toLowerCase()).digest('hex')
+}
+
+/**
+ * SQL condition: the address is not in `suppressions` for this brand — neither
+ * a global row (scope NULL / '' / 'all') nor one scoped to the brand's uuid.
+ */
+function notSuppressed(email: SQL, brandUuid: string | null): SQL {
+  const brand = (brandUuid || '').replace(/-/g, '')
+  return sql`not exists (
+    select 1 from ${suppressions}
+    where ${suppressions.email} = lower(trim(${email}))
+      and (coalesce(${suppressions.scope}, '') in ('', 'all')
+           or (${brand} <> '' and replace(${suppressions.scope}, '-', '') = ${brand}))
+  )`
+}
+
+async function brandUuid(companyId: number) {
+  const [row] = await db.select({ uuid: company.uuid }).from(company).where(eq(company.id, companyId))
+  return row?.uuid ?? null
 }
 
 // ---------------------------------------------------------------------------
@@ -334,9 +361,14 @@ export async function setReleaseListSelection(prId: number, companyId: number, l
   return keepIds
 }
 
-async function userListRecipients(companyId: number, listIds: number[]): Promise<UserListRecipient[]> {
+async function userListRecipients(
+  executor: Pick<typeof db, 'selectDistinctOn'>,
+  companyId: number,
+  listIds: number[],
+  brand: string | null,
+): Promise<UserListRecipient[]> {
   if (listIds.length === 0) return []
-  const rows = await db
+  const rows = await executor
     .selectDistinctOn([crmContacts.md5], {
       crmContactId: crmContacts.id,
       email: crmContacts.email,
@@ -352,6 +384,7 @@ async function userListRecipients(companyId: number, listIds: number[]): Promise
       listableContact(companyId),
       isNull(crmContacts.unsubscribeAt),
       isNull(crmContacts.bouncedAt),
+      notSuppressed(sql`${crmContacts.email}`, brand),
     ))
     .orderBy(crmContacts.md5, asc(mediaListMembers.pitchGroupId))
   return rows
@@ -361,14 +394,15 @@ async function userListRecipients(companyId: number, listIds: number[]): Promise
 
 /**
  * Curated recipients for the given curated lists, excluding unsubscribed,
- * bounced, recently emailed (28-day rule), and anyone already reached through a
- * user list for this release (`excludeMd5`).
+ * bounced, suppressed, recently emailed (28-day rule), and anyone already
+ * reached through a user list for this release (`excludeMd5`).
  */
 async function curatedRecipients(
   executor: Pick<typeof db, 'selectDistinctOn'>,
   companyId: number,
   listIds: number[],
   excludeMd5: Set<string>,
+  brand: string | null,
 ): Promise<{ eligible: CuratedRecipient[]; total: number; recentlyEmailed: number }> {
   if (listIds.length === 0) return { eligible: [], total: 0, recentlyEmailed: 0 }
   const rows = await executor
@@ -378,7 +412,7 @@ async function curatedRecipients(
       md5: curatedJournalists.emailMd5,
       name: curatedJournalists.name,
       pitchGroupId: curatedListMembers.pitchGroupId,
-      unsubscribed: sql<boolean>`${curatedJournalists.unsubscribeAt} is not null or ${curatedJournalists.bouncedAt} is not null`,
+      unsubscribed: sql<boolean>`${curatedJournalists.unsubscribeAt} is not null or ${curatedJournalists.bouncedAt} is not null or not ${notSuppressed(sql`${curatedJournalists.email}`, brand)}`,
       recentlyEmailed: sql<boolean>`${curatedRecentlySent(companyId)}`,
     })
     .from(curatedListMembers)
@@ -406,8 +440,9 @@ function splitLists(lists: { id: number; isCurated: boolean }[]) {
 /** Counts for the Share step: who would receive the release if sent now. */
 export async function previewRecipients(companyId: number, lists: { id: number; isCurated: boolean }[]) {
   const { userIds, curatedIds } = splitLists(lists)
-  const users = await userListRecipients(companyId, userIds)
-  const curated = await curatedRecipients(db, companyId, curatedIds, new Set(users.map((u) => u.md5)))
+  const brand = await brandUuid(companyId)
+  const users = await userListRecipients(db, companyId, userIds, brand)
+  const curated = await curatedRecipients(db, companyId, curatedIds, new Set(users.map((u) => u.md5)), brand)
   return {
     userRecipients: users.length,
     curatedRecipients: curated.eligible.length,
@@ -418,35 +453,74 @@ export async function previewRecipients(companyId: number, lists: { id: number; 
 }
 
 /**
- * For the release sender. Resolves the release's selected lists into a
- * de-duplicated recipient set and atomically claims the curated recipients:
- * under a per-brand lock it re-checks the 28-day window and records a
- * curated_journalist_sends row for each one returned. Only send to what this
- * returns; call it once per release send.
+ * For the pitch sender. Resolves the release's unsent lists into a
+ * de-duplicated recipient set and queues one pitch_sends row per address, all
+ * in one transaction under a per-brand lock so the curated 28-day rule can't be
+ * raced: each curated recipient also gets a curated_journalist_sends row.
+ * Marks the lists processed (release_media_lists.sent_at). Addresses that
+ * already have a pitch_sends row for this release are not queued again.
+ * Returns the number of rows queued.
  */
-export async function claimReleaseRecipients(prId: number, companyId: number) {
-  const lists = await getReleaseListSelection(prId, companyId)
-  const { userIds, curatedIds } = splitLists(lists)
-  const users = await userListRecipients(companyId, userIds)
-  const userMd5 = new Set(users.map((u) => u.md5))
+export async function queueReleasePitches(prId: number, companyId: number) {
+  const lists = (await getReleaseListSelection(prId, companyId))
+  const pending = await db
+    .select({ pitchGroupId: releaseMediaLists.pitchGroupId })
+    .from(releaseMediaLists)
+    .where(and(eq(releaseMediaLists.prId, prId), isNull(releaseMediaLists.sentAt)))
+  const pendingIds = new Set(pending.map((p) => p.pitchGroupId))
+  const todo = lists.filter((l) => pendingIds.has(l.id))
+  if (todo.length === 0) return { queued: 0, users: 0, curated: 0 }
 
-  const curated = await db.transaction(async (tx) => {
+  const { userIds, curatedIds } = splitLists(todo)
+  const brand = await brandUuid(companyId)
+
+  return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(${CURATED_SEND_LOCK_NS}, ${companyId})`)
-    const { eligible } = await curatedRecipients(tx, companyId, curatedIds, userMd5)
-    if (eligible.length) {
-      await tx.insert(curatedJournalistSends)
-        .values(eligible.map((r) => ({ companyId, curatedJournalistId: r.curatedJournalistId, prId })))
-        .onConflictDoNothing()
-    }
-    if (lists.length) {
-      await tx.update(releaseMediaLists)
-        .set({ sentAt: new Date() })
-        .where(and(eq(releaseMediaLists.prId, prId), inArray(releaseMediaLists.pitchGroupId, lists.map((l) => l.id))))
-    }
-    return eligible
-  })
+    const users = await userListRecipients(tx, companyId, userIds, brand)
+    const curated = (await curatedRecipients(tx, companyId, curatedIds, new Set(users.map((u) => u.md5)), brand)).eligible
 
-  return { userRecipients: users, curatedRecipients: curated }
+    const rows: (typeof pitchSends.$inferInsert)[] = []
+    const seen = new Set<string>()
+    for (const u of users) {
+      const md5 = emailMd5(u.email)
+      if (seen.has(md5)) continue
+      seen.add(md5)
+      rows.push({
+        prId, companyId, pitchGroupId: u.pitchGroupId, crmContactId: u.crmContactId,
+        email: u.email.trim().toLowerCase(), emailMd5: md5, firstName: u.firstName?.slice(0, 64) || null,
+      })
+    }
+    const curatedQueued: CuratedRecipient[] = []
+    for (const c of curated) {
+      const md5 = emailMd5(c.email)
+      if (seen.has(md5)) continue
+      seen.add(md5)
+      curatedQueued.push(c)
+      rows.push({
+        prId, companyId, pitchGroupId: c.pitchGroupId, curatedJournalistId: c.curatedJournalistId,
+        email: c.email.trim().toLowerCase(), emailMd5: md5, firstName: c.name.split(/\s+/)[0]?.slice(0, 64) || null,
+      })
+    }
+
+    let queued = 0
+    if (rows.length) {
+      const inserted = await tx.insert(pitchSends).values(rows).onConflictDoNothing()
+        .returning({ id: pitchSends.id, curatedJournalistId: pitchSends.curatedJournalistId })
+      queued = inserted.length
+      // 28-day log only for curated journalists actually queued now.
+      const curatedNow = inserted.filter((r) => r.curatedJournalistId != null)
+      if (curatedNow.length) {
+        await tx.insert(curatedJournalistSends)
+          .values(curatedNow.map((r) => ({ companyId, curatedJournalistId: r.curatedJournalistId!, prId })))
+          .onConflictDoNothing()
+      }
+    }
+    await tx.update(releaseMediaLists)
+      .set({ sentAt: new Date() })
+      .where(and(eq(releaseMediaLists.prId, prId), inArray(releaseMediaLists.pitchGroupId, todo.map((l) => l.id))))
+
+    return { queued, users: users.length, curated: curatedQueued.length }
+  })
 }
 
 /**
