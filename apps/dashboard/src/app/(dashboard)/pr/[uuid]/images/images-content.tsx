@@ -27,6 +27,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ImageCropper } from '@/components/image-cropper'
 import { WizardHeader } from '@/components/pr-wizard/wizard-header'
+import { formatBytes, readApiJson, uploadTooLargeMessage } from '@/lib/api-json'
+import { MAX_ORIGINAL_BYTES, shrinkImageForUpload } from '@/lib/shrink-image'
 import {
   ImageIcon,
   X,
@@ -636,14 +638,30 @@ export function ImagesContent({
     })
 
   // News Images handlers
-  const processImageFile = useCallback((file: File) => {
-    if (file.size > 5 * 1024 * 1024) {
-      setImageError('Image must be under 5MB')
+  const processImageFile = useCallback(async (original: File) => {
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(original.type)) {
+      setImageError('Only JPEG, PNG, and WebP images are supported')
+      return
+    }
+    if (original.size > MAX_ORIGINAL_BYTES) {
+      setImageError(
+        `This image is ${formatBytes(original.size)}; the largest we can accept is ${formatBytes(MAX_ORIGINAL_BYTES)}.`
+      )
       return
     }
 
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
-      setImageError('Only JPEG, PNG, and WebP images are supported')
+    // Large photos are resized in the browser (the server stores 1200px anyway),
+    // which keeps the upload under Vercel's 4.5 MB request limit.
+    let file: File
+    try {
+      file = await shrinkImageForUpload(original)
+    } catch (err) {
+      setImageError(err instanceof Error ? err.message : 'Could not read this image. Please try a different file.')
+      return
+    }
+    const tooLarge = uploadTooLargeMessage(file, 'Even after resizing, this image')
+    if (tooLarge) {
+      setImageError(tooLarge)
       return
     }
 
@@ -703,11 +721,11 @@ export function ImagesContent({
       })
 
       if (!response.ok) {
-        const data = await response.json()
+        const data = await readApiJson(response)
         throw new Error(data.error || 'Failed to upload image')
       }
 
-      const data = await response.json()
+      const data = await readApiJson(response)
       setReleaseImages((prev) => [...prev, data.releaseImage])
       setPendingFile(null)
       if (pendingPreview) URL.revokeObjectURL(pendingPreview)
@@ -741,11 +759,11 @@ export function ImagesContent({
       })
 
       if (!response.ok) {
-        const data = await response.json()
+        const data = await readApiJson(response)
         throw new Error(data.error || 'Failed to add image')
       }
 
-      const data = await response.json()
+      const data = await readApiJson(response)
       setReleaseImages((prev) => [...prev, data.releaseImage])
     } catch (err) {
       setImageError(err instanceof Error ? err.message : 'Failed to add image')
@@ -765,7 +783,7 @@ export function ImagesContent({
       )
 
       if (!response.ok) {
-        const data = await response.json()
+        const data = await readApiJson(response)
         throw new Error(data.error || 'Failed to remove image')
       }
 
@@ -788,7 +806,7 @@ export function ImagesContent({
       })
 
       if (!response.ok) {
-        const data = await response.json()
+        const data = await readApiJson(response)
         throw new Error(data.error || 'Failed to update image')
       }
 
@@ -827,7 +845,7 @@ export function ImagesContent({
 
       if (!response.ok) {
         setReleaseImages(releaseImages)
-        const data = await response.json()
+        const data = await readApiJson(response)
         setImageError(data.error || 'Failed to reorder')
       }
     } catch {
@@ -848,7 +866,7 @@ export function ImagesContent({
 
     try {
       const res = await fetch(`/api/unsplash?q=${encodeURIComponent(query)}`)
-      const data = await res.json()
+      const data = await readApiJson(res)
 
       if (data.error) throw new Error(data.error)
 
@@ -880,7 +898,9 @@ export function ImagesContent({
       // Fetch image as blob
       const res = await fetch(photo.urls.regular)
       const blob = await res.blob()
-      const file = new File([blob], `unsplash-${photo.id}.jpg`, { type: 'image/jpeg' })
+      const file = await shrinkImageForUpload(new File([blob], `unsplash-${photo.id}.jpg`, { type: 'image/jpeg' }))
+      const tooLarge = uploadTooLargeMessage(file, 'This Unsplash photo')
+      if (tooLarge) throw new Error(tooLarge)
 
       // Upload via the existing FormData path
       const formData = new FormData()
@@ -894,11 +914,11 @@ export function ImagesContent({
       })
 
       if (!response.ok) {
-        const data = await response.json()
+        const data = await readApiJson(response)
         throw new Error(data.error || 'Failed to add image')
       }
 
-      const data = await response.json()
+      const data = await readApiJson(response)
       setReleaseImages((prev) => [...prev, data.releaseImage])
       setNewsSource(null)
     } catch (err) {
@@ -1032,7 +1052,7 @@ export function ImagesContent({
       })
 
       if (!response.ok) {
-        const data = await response.json()
+        const data = await readApiJson(response)
         throw new Error(data.error || 'Failed to select banner')
       }
 
@@ -1087,11 +1107,11 @@ export function ImagesContent({
         })
 
         if (!response.ok) {
-          const data = await response.json()
+          const data = await readApiJson(response)
           throw new Error(data.error || 'Failed to save banner')
         }
 
-        const data = await response.json()
+        const data = await readApiJson(response)
         if (data.banner) {
           setCurrentBanner(data.banner)
           setBannerFormData({ title: data.banner.title || '', imgCredits: data.banner.imgCredits || '' })
@@ -1120,7 +1140,7 @@ export function ImagesContent({
         })
 
         if (!response.ok) {
-          const data = await response.json()
+          const data = await readApiJson(response)
           throw new Error(data.error || 'Failed to update banner')
         }
 
@@ -1341,7 +1361,7 @@ export function ImagesContent({
                     Drop an image here, or <span className="text-cyan-700">browse</span>
                   </p>
                   <p className="text-xs text-gray-400 mt-1">
-                    JPEG, PNG, or WebP up to 5MB
+                    JPEG, PNG, or WebP (large photos are resized automatically)
                   </p>
                 </div>
               )}
