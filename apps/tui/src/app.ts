@@ -161,7 +161,7 @@ const KEYS: Array<[string, string]> = [
   ['q / Ctrl-C', 'quit'],
   ['Tab', 'next tab, Shift-Tab for previous'],
   ['1 / 2 / 3', 'Overview / Analytics / SQL'],
-  ['r', 'refresh the active tab now'],
+  ['r', 'refresh the active tab. On Analytics, reloads the property list'],
   ['R', 'rebuild Stripe history and rediscover GA properties'],
   ['j / k', 'scroll one line'],
   ['Up / Down', 'scroll one line'],
@@ -309,8 +309,18 @@ export async function run(options: AppOptions): Promise<void> {
     return properties[state.gaPropertyIndex]?.propertyId ?? null
   }
 
+  // `r` during an in-flight fetch used to be ignored, so the properties table
+  // stayed on whatever the poll had already asked for. Keep the newest request
+  // and run it as soon as the current one finishes. `full` wins if either ask
+  // wants the property list rediscovered.
+  let analyticsRefreshQueued: { full: boolean } | null = null
+
   const refreshAnalytics = async (full = false): Promise<void> => {
-    if (state.analyticsLoading && state.analytics) return
+    if (state.analyticsLoading && state.analytics) {
+      analyticsRefreshQueued = { full: (analyticsRefreshQueued?.full ?? false) || full }
+      render()
+      return
+    }
     state.analyticsLoading = true
     render()
     try {
@@ -320,11 +330,32 @@ export async function run(options: AppOptions): Promise<void> {
         full,
       })
       state.analyticsError = null
+      // The list may have been rediscovered and reordered. Keep the highlight
+      // on the same property, or clear it if that property is gone.
+      if (state.gaPropertyIndex != null) {
+        const selectedId = state.analytics.selectedPropertyId
+        const index = selectedId
+          ? state.analytics.properties.findIndex(
+              (property) => property.propertyId === selectedId,
+            )
+          : -1
+        state.gaPropertyIndex = index >= 0 ? index : null
+      }
     } catch (error) {
       state.analyticsError = describeError(error)
     } finally {
       state.analyticsLoading = false
+      const queued = analyticsRefreshQueued
+      analyticsRefreshQueued = null
+      if (
+        !queued &&
+        (state.status === 'Refreshing properties.' ||
+          state.status === 'Rediscovering GA properties.')
+      ) {
+        state.status = ''
+      }
       render()
+      if (queued) void refreshAnalytics(queued.full)
     }
   }
 
@@ -565,7 +596,7 @@ export async function run(options: AppOptions): Promise<void> {
         title: `Properties (${snapshot.properties.length})`,
         width,
         accent: color.blue,
-        note: `${snapshot.range} · press d to change`,
+        note: `${snapshot.range} · ${note}`,
         body: propertiesBody(snapshot, width),
       }),
     )
@@ -860,10 +891,14 @@ export async function run(options: AppOptions): Promise<void> {
       return
     }
     if (key === 'r') {
-      state.status = ''
       if (state.tab === 'analytics') {
-        void refreshAnalytics()
+        // Reload the property catalog as well as the metrics. A plain refresh
+        // used to keep the cached list, so this table never gained or dropped
+        // a property until Shift-R.
+        state.status = 'Refreshing properties.'
+        void refreshAnalytics(true)
       } else {
+        state.status = ''
         void refreshDb()
         void refreshSales(false)
       }

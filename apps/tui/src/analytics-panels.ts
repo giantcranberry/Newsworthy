@@ -251,11 +251,60 @@ export function propertiesBody(snapshot: AnalyticsSnapshot, width: number): stri
     return backgroundBar(line, inner, barCells, barPaint, stripe)
   })
 
+  const included = snapshot.overview.filter((summary) => !summary.error)
+  const totals = included.reduce(
+    (accumulator, summary) => ({
+      live: accumulator.live + (summary.realtimeUsers ?? 0),
+      liveKnown: accumulator.liveKnown || summary.realtimeUsers != null,
+      users: accumulator.users + summary.totals.activeUsers,
+      previousUsers: accumulator.previousUsers + summary.previousTotals.activeUsers,
+      sessions: accumulator.sessions + summary.totals.sessions,
+      views: accumulator.views + summary.totals.pageViews,
+    }),
+    { live: 0, liveKnown: false, users: 0, previousUsers: 0, sessions: 0, views: 0 },
+  )
+  const totalChange = delta(totals.users, totals.previousUsers)
+  const totalChangePaint =
+    totalChange.direction === 'up'
+      ? color.green
+      : totalChange.direction === 'down'
+        ? color.red
+        : color.faint
+  const emphasize = (paint: Paint): Paint => (text) => bold(paint(text))
+
+  const totalLine =
+    '   ' +
+    [
+      cell('TOTAL', labelWidth, { paint: emphasize(color.text) }),
+      cell(totals.liveKnown ? count(totals.live) : '·', liveWidth, {
+        align: 'right',
+        paint: emphasize(totals.liveKnown ? color.green : color.faint),
+      }),
+      cell(count(totals.users), metricWidth, { align: 'right', paint: emphasize(color.text) }),
+      cell(totalChange.text, deltaWidth, { align: 'right', paint: emphasize(totalChangePaint) }),
+      cell(count(totals.sessions), metricWidth, {
+        align: 'right',
+        paint: emphasize(color.muted),
+      }),
+      cell(count(totals.views), metricWidth, { align: 'right', paint: emphasize(color.muted) }),
+    ].join(' ')
+
+  const rule = ` ${dim(color.faint('─'.repeat(Math.max(0, inner - 1))))}`
+
   const hint = snapshot.selectedPropertyId
     ? ' press n or N to change property, 0 for all'
     : ' press n to focus one property'
 
-  return [BLANK, header, ...rows, BLANK, ` ${dim(color.faint(hint.trim()))}`, BLANK]
+  return [
+    BLANK,
+    header,
+    ...rows,
+    rule,
+    totalLine,
+    BLANK,
+    ` ${dim(color.faint(hint.trim()))}`,
+    BLANK,
+  ]
 }
 
 function statTile(label: string, value: string, paint: Paint, width: number): string[] {
