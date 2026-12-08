@@ -1,0 +1,229 @@
+# Newsworthy MCP: Client Guide
+
+This guide explains how to connect an AI assistant (Claude, Cursor, ChatGPT or your own agent) to your Newsworthy account, so it can manage your brands and send press releases to our editors on your behalf.
+
+## What you can do with it
+
+- Create and update brand profiles, newsroom settings and PR contacts
+- Upload brand logos, news images and social images
+- View and update your Share List
+- Draft press releases, attach images, and check what is still missing
+- Submit press releases to the Newsworthy editorial queue
+
+Submitted releases go straight to our editors and **skip stakeholder approval**. Each submission uses one press release credit.
+
+## Before you start
+
+MCP access is turned on by a Newsworthy administrator for each account. You need all three of these:
+
+1. **Agency Features** are on for your account.
+2. **MCP access is enabled** for your account. If you don't see it, ask your Newsworthy contact to enable it.
+3. **An MCP key** that you create yourself (see below).
+
+If the MCP Access page at `/settings/mcp` says your account isn't eligible, contact your Newsworthy contact.
+
+## Step 1: Create an MCP key
+
+1. Sign in to Newsworthy and open **MCP Access** (`/settings/mcp`).
+2. Click **Create MCP Key**.
+3. Give the key a name that says where it will be used, for example `Claude - drafting`.
+4. Choose the permissions the assistant needs (see the table below). Start with the smallest set.
+5. Optional: limit the key to specific brands. Keys without a limit can reach every brand in your account and are the only keys that can create new brands.
+6. Choose an expiry (30, 90, 180 or 365 days).
+7. Click **Create Key** and copy the key right away. **It is shown only once.**
+
+Keys look like `nw_mcp_` followed by a long string. Treat them like passwords: don't paste them into shared documents, chats or screenshots.
+
+To stop an assistant from having access, click the trash icon next to the key. Revoking takes effect immediately.
+
+## Permissions
+
+| Permission | What it allows |
+|---|---|
+| `brands:read` | View brands, contacts, images, Share List and credit balances |
+| `brands:write` | Create and edit brand profiles, newsroom settings and PR contacts |
+| `assets:write` | Upload, replace and delete logos and news/social images |
+| `sharelist:write` | Add, edit and remove Share List members |
+| `releases:read` | View press releases and what they still need |
+| `releases:write` | Create and edit press release drafts and attach their images |
+| `releases:submit` | Send press releases to the editorial queue (uses a credit) |
+
+An assistant only sees the tools that match its key's permissions. A key with only `releases:write` can draft releases but cannot submit them.
+
+## Step 2: Connect your assistant
+
+The server address is:
+
+```
+https://app.newsworthyai.com/api/mcp
+```
+
+Every request must include your key in the `Authorization` header as `Bearer nw_mcp_...`.
+
+### Claude Code
+
+```bash
+claude mcp add --transport http newsworthy https://app.newsworthyai.com/api/mcp \
+  --header "Authorization: Bearer nw_mcp_YOUR_KEY"
+```
+
+### Cursor
+
+Add this to `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`):
+
+```json
+{
+  "mcpServers": {
+    "newsworthy": {
+      "url": "https://app.newsworthyai.com/api/mcp",
+      "headers": {
+        "Authorization": "Bearer nw_mcp_YOUR_KEY"
+      }
+    }
+  }
+}
+```
+
+### Other MCP clients
+
+Any client that supports a remote MCP server over HTTP (Streamable HTTP) works. Set the URL above and add the `Authorization` header. If your client only supports local servers, bridge it with `mcp-remote`:
+
+```json
+{
+  "mcpServers": {
+    "newsworthy": {
+      "command": "npx",
+      "args": [
+        "mcp-remote",
+        "https://app.newsworthyai.com/api/mcp",
+        "--header",
+        "Authorization: Bearer nw_mcp_YOUR_KEY"
+      ]
+    }
+  }
+}
+```
+
+After connecting, ask your assistant something simple, such as "List my Newsworthy brands." If it returns your brands, you're connected.
+
+## Step 3: Set up a brand
+
+A brand must be complete before a press release can be submitted. Ask your assistant to check and fill in:
+
+- **Profile:** name, website, address, phone and email (`get_brand`, `update_brand`)
+- **Newsroom:** newsroom address (`newsroom_uri`), title and description
+- **Logo:** `upload_brand_logo`
+- **PR contact:** at least one, with a primary contact (`add_contact`, `update_contact`, `list_contacts`)
+- **Social image:** a brand social image, used for the release (`upload_brand_image` with `kind: "social"`)
+
+`get_brand` shows what is still missing in its readiness checklist.
+
+Adding a new brand (`create_brand`) requires a key that is not limited to specific brands.
+
+## Step 4: Upload images
+
+Brand images and release images need:
+
+- **Alt text:** a short description of the image. It is required.
+- **Credit** (optional): for example `Photo: Jane Doe`.
+- **The image itself**, in one of two ways:
+  - `image_url`: a public `https://` link. **Use this for large files.**
+  - `image_base64`: the image bytes encoded as base64. Keep it under about 3 MB.
+
+Common formats (JPEG, PNG, WebP, GIF, and AVIF/HEIF/TIFF) are accepted. Images can be up to 12 MB. Send exactly one of `image_url` or `image_base64`.
+
+Logos can also be SVG.
+
+Images in your brand library can be reused. To use an existing image, pass its `image_uuid` instead of uploading a new one.
+
+## Step 5: Upload your Share List (optional)
+
+The Share List is the group of people who receive each new press release and are invited to share it. To add people:
+
+- Send up to 100 people per upload, as `members` (email, first name, last name) or as `csv` (`email,first_name,last_name` per line).
+- You must set `confirm_consent: true`. This confirms that everyone you upload has agreed to receive Share List emails.
+- **New members are sent a welcome email** when they are added.
+
+To remove people, use `remove_share_list_members`. Removed people are no longer emailed. Media lists are not part of this tool.
+
+## Step 6: Create and submit a press release
+
+A typical workflow:
+
+1. **Look up your brand:** `list_brands`
+2. **Get the categories and regions:** `list_taxonomy` with `kind: "categories"` or `kind: "regions"`
+3. **Create the draft:** `create_press_release`
+   - Required: `brand_uuid`, `title` (up to 180 characters), `abstract`, `body` (HTML), `location` (for example `Austin, TX`)
+   - Optional: `pullquote`, `contact_uuid`, `category_ids` (the first one is the primary category), `region_ids`, `video_url`, `release_at`, `timezone`
+   - The brand must be fully set up, and you need at least one credit available. Otherwise the draft is refused.
+4. **Attach images:** `attach_release_image` for news images and `set_release_social_image` for the social image
+5. **Check readiness:** `get_press_release` lists anything still missing and any recent notes from our editors
+6. **Submit:** `submit_press_release`
+   - Optional: `release_at` (ISO 8601, for example `2026-12-15T14:00:00Z`) and `timezone` (for example `America/Chicago`). Leave them out to publish when approved.
+
+Submitting is final from the assistant's side. A release can be submitted only once, and only when it is a manually created draft that is not already in review or on hold.
+
+### Credits
+
+- Each submitted release uses one credit. Brand credits are used first, then account credits.
+- Check your balance with `get_credits`.
+- If there are no credits, the submission is refused and the release stays a draft.
+- Drafts do not use credits.
+
+### Editor feedback
+
+If an editor returns a release, it goes back to draft. Ask your assistant to run `get_press_release` to read the editor's notes, make the changes, and submit again.
+
+## Tool reference
+
+| Tool | Permission | Purpose |
+|---|---|---|
+| `list_brands` | `brands:read` | List the brands your key can reach |
+| `get_brand` | `brands:read` | Full profile and readiness checklist |
+| `create_brand` | `brands:write` | Create a brand (unrestricted keys only) |
+| `update_brand` | `brands:write` | Edit profile, newsroom and social links |
+| `get_credits` | `brands:read` | Press release credit balance |
+| `list_contacts` | `brands:read` | PR contacts |
+| `add_contact` | `brands:write` | Add a PR contact |
+| `update_contact` | `brands:write` | Edit a PR contact or make it primary |
+| `delete_contact` | `brands:write` | Remove a PR contact |
+| `upload_brand_logo` | `assets:write` | Replace the brand logo |
+| `upload_brand_image` | `assets:write` | Add a news or social image to the library |
+| `list_brand_images` | `brands:read` | Browse the image library |
+| `update_brand_image` | `assets:write` | Change an image's alt text or credit |
+| `delete_brand_image` | `assets:write` | Delete a library image (not allowed while it is used by a release) |
+| `get_share_list` | `brands:read` | View Share List members and welcome message |
+| `upload_share_list` | `sharelist:write` | Add Share List members (sends welcome emails) |
+| `remove_share_list_members` | `sharelist:write` | Remove members |
+| `set_share_list_message` | `sharelist:write` | Set the invitation message |
+| `list_taxonomy` | `releases:read` | Categories and regions, with ids |
+| `create_press_release` | `releases:write` | Create a draft (needs a credit available) |
+| `update_press_release` | `releases:write` | Edit a draft |
+| `get_press_release` | `releases:read` | View a release, its images, notes and readiness |
+| `list_press_releases` | `releases:read` | List releases, optionally by brand or status |
+| `attach_release_image` | `releases:write` | Add a news image to a draft (up to 20) |
+| `remove_release_image` | `releases:write` | Remove an image from a draft |
+| `set_release_social_image` | `releases:write` | Set the social image for a draft |
+| `submit_press_release` | `releases:submit` | Send to the editorial queue (uses a credit, skips stakeholder approval) |
+
+## Troubleshooting
+
+| Problem | What to do |
+|---|---|
+| Assistant reports "Missing or malformed API key" | Check that the header is `Authorization: Bearer nw_mcp_...` with no extra characters. |
+| Assistant reports the key is invalid, expired or revoked | Create a new key in MCP Access and update your assistant's configuration. |
+| Access is refused for the account | Confirm Agency Features are on and MCP access is enabled. Contact your Newsworthy contact if not. |
+| A tool is missing from the assistant | The key doesn't have the permission for it. Create a new key with the right permissions. |
+| Brand not found | The key may be limited to other brands. Check the key's brand limit, or use `list_brands` to see what the key can reach. |
+| Submission refused: no credits | Check `get_credits`. Ask your Newsworthy contact about adding credits. |
+| Submission refused: missing items | Run `get_press_release` to see the missing items, then fix them and try again. |
+| Image upload fails | Check the format and size (12 MB max), and use `image_url` for larger files. |
+
+If something else goes wrong, tell your assistant the tool name and the message it returned, and contact Newsworthy support.
+
+## Security tips
+
+- Create one key per assistant or project, and give each key only the permissions it needs.
+- Revoke keys you no longer use.
+- Keys expire automatically. Set the shortest expiry that works for you.
+- Every tool call is recorded in our audit log. If you have questions about what an assistant did, contact Newsworthy support.

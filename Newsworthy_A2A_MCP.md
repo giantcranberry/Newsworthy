@@ -152,59 +152,61 @@ curl -N -X POST https://www.newsworthy.ai/api/a2a \
 
 ---
 
-## MCP Integration (Not Yet Implemented)
+## MCP Server
 
-Newsworthy does not currently expose an MCP server, but the A2A skills map naturally to MCP tools. Here's what an MCP integration would look like:
+Newsworthy exposes a real MCP server (Streamable HTTP, stateless JSON replies) for agencies.
 
-### Conceptual MCP Tool Mapping
+### Who can use it
 
-Each A2A skill would become an MCP tool:
+All three must be true on every request:
+
+1. **Agency Features** are on for the account (`users.isAgency`).
+2. An **admin has enabled MCP** for the account (Admin → Users → user → "MCP Access", stored in `mcp_account_access`).
+3. The request carries a valid, unexpired, unrevoked **MCP API key** (`nw_mcp_...`).
+
+Keys are created at `/settings/mcp` (real session only; no impersonation). Each key has scopes, an optional brand allow-list and an expiry. The full key is shown once; only a SHA-256 hash is stored. Admins can revoke all of a user's keys.
+
+### Endpoint
+
+`POST /api/mcp` with `Authorization: Bearer nw_mcp_...`
 
 ```json
-{
-  "tools": [
-    {
-      "name": "search_releases",
-      "description": "Search published press releases",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "query": { "type": "string", "description": "Search keywords" },
-          "category": { "type": "string" },
-          "region": { "type": "string" },
-          "fromDate": { "type": "string", "format": "date" },
-          "limit": { "type": "number", "default": 10 }
-        },
-        "required": ["query"]
-      }
-    },
-    {
-      "name": "get_release",
-      "description": "Get full press release content by UUID",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "uuid": { "type": "string" }
-        },
-        "required": ["uuid"]
-      }
-    },
-    {
-      "name": "create_release",
-      "description": "Create a new press release draft",
-      "inputSchema": {
-        "type": "object",
-        "properties": {
-          "title": { "type": "string" },
-          "abstract": { "type": "string" },
-          "body": { "type": "string", "description": "HTML content" }
-        },
-        "required": ["title", "abstract", "body"]
-      }
-    }
-  ]
-}
+{ "mcpServers": { "newsworthy": { "url": "https://app.newsworthyai.com/api/mcp", "headers": { "Authorization": "Bearer nw_mcp_YOUR_KEY" } } } }
 ```
+
+### Scopes
+
+| Scope | Allows |
+|---|---|
+| `brands:read` | View brands, contacts, images, share list, credits |
+| `brands:write` | Create/edit brands, newsroom settings, PR contacts |
+| `assets:write` | Upload logo, news and social images; edit/delete them |
+| `sharelist:write` | Upload, edit and remove Share List members |
+| `releases:read` | View releases and readiness |
+| `releases:write` | Create/edit drafts, attach images |
+| `releases:submit` | Submit to the editorial queue (uses a PR credit) |
+
+Only tools within the key's scopes are listed. `create_brand` additionally requires a key without a brand allow-list.
+
+### Tools
+
+- **Brands:** `list_brands`, `get_brand`, `create_brand`, `update_brand`, `get_credits`
+- **Contacts:** `list_contacts`, `add_contact`, `update_contact`, `delete_contact`
+- **Images:** `upload_brand_logo`, `upload_brand_image` (news|social), `list_brand_images`, `update_brand_image`, `delete_brand_image`
+- **Share list:** `get_share_list`, `upload_share_list`, `remove_share_list_members`, `set_share_list_message`
+- **Releases:** `list_taxonomy`, `create_press_release`, `update_press_release`, `get_press_release`, `list_press_releases`, `attach_release_image`, `remove_release_image`, `set_release_social_image`, `submit_press_release`
+
+Images are supplied as `image_base64` or a public https `image_url` (SSRF-guarded; 12 MB max). Prefer `image_url` for large files.
+
+### Credits and submission
+
+`create_press_release` requires a fully set-up brand and an available credit. `submit_press_release` re-checks readiness and atomically charges one credit (brand-level first, then account-level), sets status to `review` and adds it to the editorial queue. **Stakeholder approval is bypassed**, and an editor note records that the release came in via MCP. Insufficient credits means the release stays a draft.
+
+### Setup
+
+Run `apps/dashboard/drizzle/manual/2026-12-07-mcp-access.sql` (adds `mcp_account_access`, `mcp_api_keys`, `mcp_audit_log`; no existing tables are changed).
+
+Key files: `apps/dashboard/src/app/api/mcp/route.ts`, `src/lib/mcp/` (auth, server, tools), `src/lib/pr-submit.ts`.
 
 ### How A2A and MCP Relate
 

@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getEffectiveSession } from '@/lib/auth'
 import { db } from '@/db'
-import { releases, queue, company, brandCredits, users, verify } from '@/db/schema'
-import { eq, and, or, isNull, gt, inArray, sql } from 'drizzle-orm'
+import { releases, users, verify } from '@/db/schema'
+import { eq } from 'drizzle-orm'
 import { v4 as uuidv4 } from 'uuid'
 import { getPostHog } from '@/lib/posthog'
 import { sendSmsNotification } from '@/lib/twilio'
@@ -11,7 +11,12 @@ import { getPodcastCreditsForCompany } from '@/lib/podcasts/access'
 import { getBlogCreditsForCompany } from '@/lib/blogs/access'
 import { sendVerificationEmail } from '@/lib/email'
 import { isInsufficientCreditsDbError } from '@/lib/brand-credits'
-import { prCreditScopes, qualifiesForFreeFirstPr } from '@/lib/pr-checkout'
+import {
+  InsufficientCreditsError,
+  getMissingSubmitFields,
+  isAlreadySubmitted,
+  submitReleaseToQueue,
+} from '@/lib/pr-submit'
 
 export async function POST(
   request: NextRequest,
@@ -43,20 +48,7 @@ export async function POST(
     }
 
     // Validate required fields before allowing submission
-    const missingFields: string[] = []
-    if (!release.title) missingFields.push('title')
-    if (!release.abstract) missingFields.push('abstract')
-    if (!release.body) missingFields.push('body')
-    if (!release.location) missingFields.push('location')
-    if (!release.primaryContactId) missingFields.push('primaryContactId')
-    if (!release.bannerId) missingFields.push('bannerId')
-
-    // Check company logo
-    const comp = await db.query.company.findFirst({
-      where: eq(company.id, release.companyId),
-      columns: { logoUrl: true },
-    })
-    if (!comp?.logoUrl) missingFields.push('companyLogo')
+    const missingFields = await getMissingSubmitFields(release)
 
     if (missingFields.length > 0) {
       return NextResponse.json(
@@ -66,7 +58,7 @@ export async function POST(
     }
 
     // Check if already submitted
-    if (release.status === 'review' || release.status === 'approved' || release.status === 'published' || release.status === 'sent') {
+    if (isAlreadySubmitted(release.status)) {
       return NextResponse.json(
         { error: 'Release has already been submitted' },
         { status: 400 }
@@ -107,155 +99,23 @@ export async function POST(
       )
     }
 
-    // Update release date if provided
+    // Optional schedule overrides from the request body
     const body = await request.json().catch(() => ({}))
-    const updateData: Record<string, any> = { status: 'review' }
-
+    let releaseAt: Date | undefined
     if (body.releaseAt) {
       const newDate = new Date(body.releaseAt)
-      if (!isNaN(newDate.getTime())) {
-        updateData.releaseAt = newDate
-      }
+      if (!isNaN(newDate.getTime())) releaseAt = newDate
     }
 
-    if (body.timezone) {
-      updateData.timezone = body.timezone
-    }
-
-    // Flip status and record the credit deduction atomically. Without the
-    // transaction a partial failure could leave the release in 'review'
-    // without a corresponding -1 row, granting a free editorial submit.
-    //
-    // We also re-check the balance inside the transaction with row locks on
-    // the existing credit rows for the scope being charged. That serializes
-    // concurrent finalize calls against the same balance and prevents a race
-    // where two simultaneous submits both see balance=1 and both deduct,
-    // resulting in balance=-1. The DB-side trigger
-    // (drizzle/manual/2026-05-27-brand-credits-nonnegative.sql) is a backstop.
+    // Flip status, record the credit deduction and create the queue entry.
+    // See submitReleaseToQueue for the locking / atomicity notes.
+    let isResubmission = false
     try {
-      await db.transaction(async (tx) => {
-        if (feedProductType) {
-          const now = new Date()
-          const lockedRows = await tx
-            .select({ credits: brandCredits.credits })
-            .from(brandCredits)
-            .where(
-              and(
-                eq(brandCredits.companyId, release.companyId),
-                eq(brandCredits.productType, feedProductType),
-                or(isNull(brandCredits.expiresAt), gt(brandCredits.expiresAt, now)),
-              ),
-            )
-            .for('update')
-          const liveBalance = lockedRows.reduce((sum, r) => sum + (r.credits || 0), 0)
-          if (liveBalance <= 0) {
-            throw new InsufficientCreditsError()
-          }
-        } else {
-          // Manual releases consume a 'pr' credit at editorial submit. Skip
-          // the charge when this release already carries a deduction — that
-          // covers resubmissions after an editorial return and drafts created
-          // under the old charge-at-creation model.
-          const alreadyCharged = await tx
-            .select({ id: brandCredits.id })
-            .from(brandCredits)
-            .where(
-              and(
-                eq(brandCredits.prId, release.id),
-                sql`${brandCredits.credits} < 0`,
-                inArray(brandCredits.productType, ['pr', 'credits']),
-              ),
-            )
-            .limit(1)
-
-          if (alreadyCharged.length === 0) {
-            // Charge the first scope holding a positive balance: brand-level
-            // before account-level, 'pr' before the legacy 'credits' type.
-            // The deduction row must land in the scope that actually holds
-            // the balance or the nonnegative trigger rejects it.
-            const scopes = prCreditScopes(release.companyId).map(
-              ([companyId, productType]) => ({ companyId, productType }),
-            )
-
-            const now = new Date()
-            let charged = false
-            for (const scope of scopes) {
-              const lockedRows = await tx
-                .select({ credits: brandCredits.credits })
-                .from(brandCredits)
-                .where(
-                  and(
-                    eq(brandCredits.userId, userId),
-                    scope.companyId === null
-                      ? isNull(brandCredits.companyId)
-                      : eq(brandCredits.companyId, scope.companyId),
-                    eq(brandCredits.productType, scope.productType),
-                    or(isNull(brandCredits.expiresAt), gt(brandCredits.expiresAt, now)),
-                  ),
-                )
-                .for('update')
-              const balance = lockedRows.reduce((sum, r) => sum + (r.credits || 0), 0)
-              if (balance > 0) {
-                await tx.insert(brandCredits).values({
-                  userId,
-                  companyId: scope.companyId,
-                  prId: release.id,
-                  credits: -1,
-                  productType: scope.productType,
-                  notes: 'editorial submit',
-                })
-                charged = true
-                break
-              }
-            }
-
-            if (!charged) {
-              // First-press-release-free offer: while the admin toggle is on,
-              // a user with zero credits and no press releases gets this
-              // submit free — grant the credit and consume it in one step so
-              // the ledger shows both the offer and the charge.
-              if (await qualifiesForFreeFirstPr(userId)) {
-                await tx.insert(brandCredits).values({
-                  userId,
-                  companyId: null,
-                  prId: null,
-                  credits: 1,
-                  productType: 'pr',
-                  notes: 'first release free',
-                })
-                await tx.insert(brandCredits).values({
-                  userId,
-                  companyId: null,
-                  prId: release.id,
-                  credits: -1,
-                  productType: 'pr',
-                  notes: 'editorial submit',
-                })
-                charged = true
-              }
-            }
-
-            if (!charged) {
-              throw new InsufficientCreditsError()
-            }
-          }
-        }
-
-        await tx.update(releases)
-          .set(updateData)
-          .where(eq(releases.id, release.id))
-
-        if (feedProductType) {
-          await tx.insert(brandCredits).values({
-            userId,
-            companyId: release.companyId,
-            prId: release.id,
-            credits: -1,
-            productType: feedProductType,
-            notes: 'editorial submit',
-          })
-        }
-      })
+      ;({ isResubmission } = await submitReleaseToQueue(release, userId, {
+        feedProductType: feedProductType as 'podcast_pr' | 'blog_pr' | null,
+        releaseAt,
+        timezone: body.timezone || undefined,
+      }))
     } catch (err) {
       if (err instanceof InsufficientCreditsError || isInsufficientCreditsDbError(err)) {
         return NextResponse.json(
@@ -271,23 +131,6 @@ export async function POST(
         )
       }
       throw err
-    }
-
-    // Create or update queue entry
-    const existingQueue = await db.query.queue.findFirst({
-      where: eq(queue.releaseId, release.id),
-    })
-
-    if (!existingQueue) {
-      await db.insert(queue).values({
-        uuid: uuidv4(),
-        releaseId: release.id,
-        submitted: new Date(),
-      })
-    } else {
-      await db.update(queue)
-        .set({ submitted: new Date(), approved: null, returned: null, checkedout: null, editorId: null, editorName: '' })
-        .where(eq(queue.releaseId, release.id))
     }
 
     // SMS notification (non-blocking)
@@ -322,7 +165,7 @@ export async function POST(
         release_uuid: release.uuid,
         release_id: release.id,
         company_id: release.companyId,
-        is_resubmission: !!existingQueue,
+        is_resubmission: isResubmission,
       },
     })
 
@@ -334,11 +177,5 @@ export async function POST(
       { error: 'Failed to submit release' },
       { status: 500 }
     )
-  }
-}
-
-class InsufficientCreditsError extends Error {
-  constructor() {
-    super('INSUFFICIENT_CREDITS')
   }
 }

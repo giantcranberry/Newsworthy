@@ -1,6 +1,6 @@
 import { auth } from '@/lib/auth'
 import { db } from '@/db'
-import { users, userProfiles, userSubscription, releases, staffNotes, brandCredits, company, partners, partnerManagers, companyMembers } from '@/db/schema'
+import { users, userProfiles, userSubscription, releases, staffNotes, brandCredits, company, partners, partnerManagers, companyMembers, mcpAccountAccess, mcpApiKeys, mcpAuditLog } from '@/db/schema'
 import { eq, desc, and, sql, or, inArray } from 'drizzle-orm'
 import { redirect, notFound } from 'next/navigation'
 import Link from 'next/link'
@@ -14,6 +14,7 @@ import { StaffNotesCard } from './staff-notes-card'
 import { DeleteUserButton } from './delete-user-button'
 import { UserInvoicesCard } from './user-invoices-card'
 import { LifetimeSpendDetailsRow, LifetimeSpendProvider } from './lifetime-spend'
+import { McpAccessCard } from './mcp-access-card'
 
 async function getUserData(userId: number) {
   const user = await db.query.users.findFirst({
@@ -132,7 +133,37 @@ async function getUserData(userId: number) {
     .filter((b) => b.isDeleted !== true && b.isArchived !== true)
     .map((b) => ({ id: b.id, name: b.name }))
 
+  // MCP access: who enabled it, live key count, and the last few tool calls.
+  // Tolerates the MCP tables not existing yet (migration not run).
+  let mcp = { enabled: false, enabledAt: null as string | null, enabledByEmail: null as string | null, activeKeyCount: 0, recent: [] as { id: number; tool: string; ok: boolean; detail: string | null; createdAt: string }[] }
+  try {
+    const [access] = await db.select().from(mcpAccountAccess).where(eq(mcpAccountAccess.userId, userId)).limit(1)
+    const [enabledBy] = access?.enabledBy
+      ? await db.select({ email: users.email }).from(users).where(eq(users.id, access.enabledBy)).limit(1)
+      : []
+    const activeMcpKeys = await db
+      .select({ id: mcpApiKeys.id })
+      .from(mcpApiKeys)
+      .where(and(eq(mcpApiKeys.userId, userId), eq(mcpApiKeys.isActive, true)))
+    const recentMcpCalls = await db
+      .select()
+      .from(mcpAuditLog)
+      .where(eq(mcpAuditLog.userId, userId))
+      .orderBy(desc(mcpAuditLog.createdAt))
+      .limit(10)
+    mcp = {
+      enabled: !!access?.enabled,
+      enabledAt: access?.enabledAt ? access.enabledAt.toISOString() : null,
+      enabledByEmail: enabledBy?.email ?? null,
+      activeKeyCount: activeMcpKeys.length,
+      recent: recentMcpCalls.map((r) => ({ id: r.id, tool: r.tool, ok: r.ok, detail: r.detail, createdAt: r.createdAt.toISOString() })),
+    }
+  } catch (err) {
+    console.error('Failed to load MCP access state (has the mcp migration been run?):', err)
+  }
+
   return {
+    mcp,
     user,
     recentReleases,
     notes,
@@ -174,7 +205,7 @@ export default async function UserDetailPage({
     notFound()
   }
 
-  const { user, recentReleases, notes, accountCredits, creditTotals, creditHistory, podcastCreditsByBrand, companies, allPartners, managedPartnerIds, userBrands } = data
+  const { mcp, user, recentReleases, notes, accountCredits, creditTotals, creditHistory, podcastCreditsByBrand, companies, allPartners, managedPartnerIds, userBrands } = data
   // created_at is null for many older/recent signups (column has no DB default);
   // fall back to subscription start which is set at registration.
   const registeredAt = user.createdAt ?? user.subscription?.startAt ?? null
@@ -320,6 +351,17 @@ export default async function UserDetailPage({
             userName={user.profile?.firstName ? `${user.profile.firstName} ${user.profile.lastName || ''}`.trim() : undefined}
             userBrands={userBrands}
           />
+          {isAdmin && (
+            <McpAccessCard
+              userId={user.id}
+              isAgency={user.isAgency}
+              mcpEnabled={mcp.enabled}
+              enabledAt={mcp.enabledAt}
+              enabledByEmail={mcp.enabledByEmail}
+              activeKeyCount={mcp.activeKeyCount}
+              recent={mcp.recent}
+            />
+          )}
           <StaffNotesCard notes={notes} userId={user.id} />
         </div>
       </div>
