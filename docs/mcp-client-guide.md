@@ -106,6 +106,22 @@ Any client that supports a remote MCP server over HTTP (Streamable HTTP) works. 
 
 After connecting, ask your assistant something simple, such as "List my Newsworthy brands." If it returns your brands, you're connected.
 
+## What to give your assistant
+
+Your assistant knows every field and its limits from the tool definitions, so you don't need to list them. You do need to supply the content and files:
+
+| Item | Needed for | Notes |
+|---|---|---|
+| Headline, abstract, body (HTML), dateline location | Press releases | All required before submission |
+| PR contact | Press releases | Defaults to the brand's primary contact |
+| Social image and brand logo | Submission | Social image needs alt text |
+| News images and alt text | Press releases (optional) | Up to 20 per release. Alt text is required |
+| Image file | Brand and release images | Up to 12 MB. Use a public `https://` link for large files |
+| Share List people and consent | Share List | Up to 100 per upload. You must confirm they have agreed to receive emails |
+| Publish time and timezone | Scheduling (optional) | Omit to publish when approved |
+
+Submitting is final from the assistant's side and uses one credit. Ask your assistant to run a readiness check first.
+
 ## Step 3: Set up a brand
 
 A brand must be complete before a press release can be submitted. Ask your assistant to check and fill in:
