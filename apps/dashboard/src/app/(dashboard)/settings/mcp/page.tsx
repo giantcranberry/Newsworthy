@@ -1,4 +1,4 @@
-import { auth } from '@/lib/auth'
+import { getEffectiveSession } from '@/lib/auth'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
 import { db } from '@/db'
@@ -12,8 +12,9 @@ import { Card, CardContent } from '@/components/ui/card'
 import { McpKeysClient } from './mcp-keys-client'
 
 export default async function McpAccessPage() {
-  // Real session, not an impersonated one: keys are never minted "as" a user by an admin.
-  const session = await auth()
+  // Effective session: when impersonating, this is the impersonated user's
+  // status and keys, matching /api/mcp/keys.
+  const session = await getEffectiveSession()
   if (!session?.user?.id) redirect('/login')
   const userId = parseInt(session.user.id)
 

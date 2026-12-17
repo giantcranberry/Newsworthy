@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { auth } from '@/lib/auth'
+import { getEffectiveSession } from '@/lib/auth'
 import { db } from '@/db'
 import { company, mcpAccountAccess, mcpApiKeys, users } from '@/db/schema'
 import { and, eq, inArray } from 'drizzle-orm'
@@ -8,17 +8,16 @@ import { accountGateError, generateMcpKey, hashMcpKey, mcpKeyPrefix } from '@/li
 import { ALL_MCP_SCOPES, normalizeScopes } from '@/lib/mcp/scopes'
 import { getCompanyAccess, hasMinRole } from '@/lib/team-auth'
 
-// Self-service management of MCP API keys. Uses the real signed-in session
-// (not an impersonated one) so an admin "acting as" a user can't mint keys
-// in that user's name. The account must have agency features AND have been
-// enabled for MCP by an admin.
+// Self-service management of MCP API keys. Uses the effective session, so an
+// admin impersonating a user creates and revokes keys on that user's account.
+// The account must have agency features AND have been enabled for MCP by an admin.
 
 const MAX_ACTIVE_KEYS = 10
 const DEFAULT_EXPIRY_DAYS = 90
 const MAX_EXPIRY_DAYS = 365
 
 async function requireMcpAccount() {
-  const session = await auth()
+  const session = await getEffectiveSession()
   if (!session?.user?.id) {
     return { error: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }) } as const
   }
@@ -154,7 +153,7 @@ export async function POST(request: NextRequest) {
 // DELETE — revoke a key (?uuid=...)
 export async function DELETE(request: NextRequest) {
   // Revoking never needs the account gate: a user must always be able to kill a key.
-  const session = await auth()
+  const session = await getEffectiveSession()
   if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   const userId = parseInt(session.user.id)
 

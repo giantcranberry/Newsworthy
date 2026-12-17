@@ -1,7 +1,7 @@
 import { createHash } from 'crypto'
 import { getEffectiveSession } from '@/lib/auth'
 import { db } from '@/db'
-import { users, userProfiles } from '@/db/schema'
+import { users, userProfiles, mcpAccountAccess } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { ProfileForm } from './profile-form'
 
@@ -14,14 +14,18 @@ async function getUserProfile(userId: number) {
     where: eq(userProfiles.userId, userId),
   })
 
-  return { user, profile }
+  const mcpAccess = await db.query.mcpAccountAccess.findFirst({
+    where: eq(mcpAccountAccess.userId, userId),
+  })
+
+  return { user, profile, mcpEnabled: !!mcpAccess?.enabled }
 }
 
 export default async function ProfilePage() {
   const session = await getEffectiveSession()
   const userId = parseInt(session?.user?.id || '0')
 
-  const { user, profile } = await getUserProfile(userId)
+  const { user, profile, mcpEnabled } = await getUserProfile(userId)
 
   const email = session?.user?.email || ''
   const emailHash = createHash('md5').update(email.trim().toLowerCase()).digest('hex')
@@ -47,6 +51,7 @@ export default async function ProfilePage() {
         countryCode: profile?.countryCode || 'US',
       }}
       isAgency={user?.isAgency || false}
+      mcpEnabled={mcpEnabled}
     />
   )
 }

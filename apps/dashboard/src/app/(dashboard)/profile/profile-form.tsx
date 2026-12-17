@@ -2,13 +2,14 @@
 
 import { useState, useEffect, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
+import Link from 'next/link'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Switch } from '@/components/ui/switch'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
-import { Loader2, Save, Lock, Eye, EyeOff, Building2, Plug, Calendar, MessageCircle, Camera, X } from 'lucide-react'
+import { Loader2, Save, Lock, Eye, EyeOff, Building2, Plug, Calendar, MessageCircle, Camera, X, Bot, ChevronRight } from 'lucide-react'
 import { toast } from 'sonner'
 
 interface ProfileFormProps {
@@ -17,6 +18,7 @@ interface ProfileFormProps {
   avatar: string | null
   gravatarUrl: string
   isAgency: boolean
+  mcpEnabled: boolean
   initialData: {
     firstName: string
     lastName: string
@@ -50,7 +52,7 @@ function handlePhoneChange(
   setFormData({ ...formData, [field]: formatted })
 }
 
-export function ProfileForm({ email, hasPassword, avatar: initialAvatar, gravatarUrl, isAgency: initialIsAgency, initialData }: ProfileFormProps) {
+export function ProfileForm({ email, hasPassword, avatar: initialAvatar, gravatarUrl, isAgency: initialIsAgency, mcpEnabled, initialData }: ProfileFormProps) {
   const router = useRouter()
   const [isLoading, setIsLoading] = useState(false)
   const [formData, setFormData] = useState({
@@ -477,6 +479,25 @@ export function ProfileForm({ email, hasPassword, avatar: initialAvatar, gravata
                 onCheckedChange={setIsAgency}
               />
             </div>
+            <Link
+              href="/settings/mcp"
+              className="mt-4 flex items-center justify-between gap-4 rounded-md border border-amber-200 bg-white/60 p-3 hover:bg-white dark:bg-transparent"
+            >
+              <div className="flex items-start gap-3">
+                <Bot className="h-5 w-5 text-amber-600 mt-0.5" />
+                <div>
+                  <p className="font-medium text-amber-900">MCP Access &amp; API Keys</p>
+                  <p className="text-sm text-amber-700 dark:text-amber-400">
+                    {!initialIsAgency
+                      ? 'Requires Agency Features (save your profile after turning them on).'
+                      : mcpEnabled
+                        ? 'Create keys to connect Claude, ChatGPT, Cursor or your own agent.'
+                        : 'Not yet enabled for this account. Contact Newsworthy to turn it on.'}
+                  </p>
+                </div>
+              </div>
+              <ChevronRight className="h-4 w-4 text-amber-600 shrink-0" />
+            </Link>
           </CardContent>
         </Card>
 
