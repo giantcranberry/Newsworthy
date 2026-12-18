@@ -49,6 +49,30 @@ function Section({ id, title, description, children }: { id: string; title: stri
   )
 }
 
+const LINK = 'text-blue-600 dark:text-blue-400 hover:underline'
+
+function Ext({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} className={LINK} target="_blank" rel="noopener noreferrer">
+      {children}
+    </a>
+  )
+}
+
+function Sub({ children }: { children: ReactNode }) {
+  return <p className="font-medium text-gray-900 dark:text-gray-100">{children}</p>
+}
+
+function Steps({ children }: { children: ReactNode }) {
+  return <ol className="list-decimal pl-5 space-y-1.5">{children}</ol>
+}
+
+function Prompt({ children }: { children: ReactNode }) {
+  return (
+    <p className="border-l-2 border-blue-300 dark:border-blue-700 pl-3 italic text-gray-800 dark:text-gray-200">{children}</p>
+  )
+}
+
 function Code({ children }: { children: ReactNode }) {
   return <code className="text-xs bg-gray-100 dark:bg-gray-800 px-1 py-0.5 rounded">{children}</code>
 }
@@ -174,11 +198,33 @@ function ToolEntry({ tool }: { tool: McpTool }) {
 
 // ── page ──
 
-const TOC = [
+// Each AI tool, how it connects, and where its instructions are.
+const CLIENTS = [
+  { id: 'chatgpt', name: 'ChatGPT', how: 'Sign in' },
+  { id: 'claude', name: 'Claude (web, desktop, mobile)', how: 'Sign in' },
+  { id: 'grok', name: 'Grok', how: 'Sign in' },
+  { id: 'claude-code', name: 'Claude Code', how: 'Sign in or key' },
+  { id: 'cursor', name: 'Cursor', how: 'Sign in or key' },
+  { id: 'vscode', name: 'VS Code (GitHub Copilot)', how: 'Sign in or key' },
+  { id: 'apis', name: 'OpenAI and xAI APIs', how: 'MCP key' },
+  { id: 'other-clients', name: 'Other apps and your own agent', how: 'MCP key' },
+] as const
+
+// What people use the MCP for, an example request, and where it's explained.
+const USE_CASES = [
+  { id: 'use-brand', title: 'Set up a brand', href: '#workflow' },
+  { id: 'use-images', title: 'Add logos and images', href: '#images' },
+  { id: 'use-draft', title: 'Write a press release', href: '#releases' },
+  { id: 'use-submit', title: 'Submit for distribution', href: '#releases' },
+  { id: 'use-share-list', title: 'Manage a Share List', href: '#share-list' },
+  { id: 'use-status', title: 'Check credits and status', href: '#releases' },
+] as const
+
+const REFERENCE = [
   ['overview', 'Overview'],
   ['requirements', 'Requirements'],
-  ['keys', 'Managing keys'],
-  ['connect', 'Connecting a client'],
+  ['keys', 'Keys and connected apps'],
+  ['connect', 'How connecting works'],
   ['permissions', 'Permissions'],
   ['workflow', 'Typical workflow'],
   ['images', 'Images'],
@@ -240,6 +286,19 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
     }],
     "input": [{"role": "user", "content": "List my Newsworthy brands."}]
   }'`
+  const claudeCodeSignIn = `claude mcp add --transport http newsworthy ${endpoint}`
+  const cursorSignIn = JSON.stringify({ mcpServers: { newsworthy: { url: endpoint } } }, null, 2)
+  const vscodeSignIn = JSON.stringify({ servers: { newsworthy: { type: 'http', url: endpoint } } }, null, 2)
+  const vscodeKey = JSON.stringify(
+    {
+      inputs: [{ type: 'promptString', id: 'newsworthy-key', description: 'Newsworthy MCP key', password: true }],
+      servers: {
+        newsworthy: { type: 'http', url: endpoint, headers: { Authorization: 'Bearer ${input:newsworthy-key}' } },
+      },
+    },
+    null,
+    2,
+  )
   const curlTest = `curl -s ${endpoint} \\
   -H "Authorization: Bearer nw_mcp_YOUR_KEY" \\
   -H "Content-Type: application/json" \\
@@ -253,18 +312,63 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           Everything you need to set up, connect and use the Newsworthy MCP server. The tool reference below is generated from the
           live server, so it always matches what your assistant sees.
         </p>
-        <nav aria-label="Documentation contents" className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-sm">
-          {TOC.map(([id, label]) => (
-            <a key={id} href={`#${id}`} className="text-blue-600 dark:text-blue-400 hover:underline">
-              {label}
-            </a>
-          ))}
-        </nav>
       </div>
+
+      <Card id="start" className="scroll-mt-20">
+        <CardHeader>
+          <CardTitle>Start here</CardTitle>
+          <CardDescription>Pick your AI tool for step-by-step setup, or jump to what you want to do.</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-5 text-sm">
+          <div>
+            <p className="font-medium text-gray-900 dark:text-gray-100 mb-2">1. Connect your AI tool</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+              {CLIENTS.map((c) => (
+                <a
+                  key={c.id}
+                  href={`#${c.id}`}
+                  className="block rounded-lg border border-gray-200 dark:border-gray-800 p-3 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
+                >
+                  <span className="block font-medium text-gray-900 dark:text-gray-100">{c.name}</span>
+                  <span className="block text-xs text-gray-500 dark:text-gray-400">{c.how}</span>
+                </a>
+              ))}
+            </div>
+            <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
+              <strong>Sign in</strong>: add the server URL in the app and sign in with Newsworthy; no key needed.{' '}
+              <strong>MCP key</strong>: create a key on this page and paste it into the tool.
+            </p>
+          </div>
+          <div>
+            <p className="font-medium text-gray-900 dark:text-gray-100 mb-2">2. Ask it to do something</p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+              {USE_CASES.map((u) => (
+                <a
+                  key={u.id}
+                  href={`#${u.id}`}
+                  className="block rounded-lg border border-gray-200 dark:border-gray-800 p-3 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors font-medium text-gray-900 dark:text-gray-100"
+                >
+                  {u.title}
+                </a>
+              ))}
+            </div>
+          </div>
+          <div>
+            <p className="font-medium text-gray-900 dark:text-gray-100 mb-2">Reference</p>
+            <nav aria-label="Documentation contents" className="flex flex-wrap gap-x-4 gap-y-1">
+              {REFERENCE.map(([id, label]) => (
+                <a key={id} href={`#${id}`} className={LINK}>
+                  {label}
+                </a>
+              ))}
+            </nav>
+          </div>
+        </CardContent>
+      </Card>
 
       <Section id="overview" title="Overview">
         <p>
-          The Newsworthy MCP server lets an AI assistant (Claude, ChatGPT, Cursor or your own agent) work in your account over the Model
+          The Newsworthy MCP server lets an AI assistant (ChatGPT, Claude, Grok, Cursor or your own agent) work in your account over the Model
           Context Protocol. With it, an assistant can:
         </p>
         <ul className="list-disc pl-5 space-y-1">
@@ -280,6 +384,42 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         </p>
       </Section>
 
+      <Section id="use-cases" title="What you can ask" description="Type requests like these in your AI tool once it's connected. Replace the details with your own.">
+        <div id="use-brand" className="scroll-mt-20 space-y-1.5">
+          <Sub>Set up a brand</Sub>
+          <Prompt>Create a Newsworthy brand for Acme Robotics using the details on acmerobotics.com. Make Jane Doe (jane@acmerobotics.com) the PR contact, then tell me what&apos;s still missing.</Prompt>
+          <p>Needs <Code>brands:write</Code>. The assistant creates the brand, fills in what it can and lists the missing items. See <a href="#workflow" className={LINK}>Typical workflow</a>.</p>
+        </div>
+        <div id="use-images" className="scroll-mt-20 space-y-1.5">
+          <Sub>Add logos and images</Sub>
+          <Prompt>Use this file as Acme Robotics&apos; logo, and add the attached product photo as a news image.</Prompt>
+          <p>Needs <Code>assets:write</Code>. Attach the files in the chat, or give a public link to them. See <a href="#images" className={LINK}>Images</a>.</p>
+        </div>
+        <div id="use-draft" className="scroll-mt-20 space-y-1.5">
+          <Sub>Write a press release</Sub>
+          <Prompt>Draft a press release for Acme Robotics announcing our new warehouse robot, launching March 3. Use the product photo, and tell me anything that&apos;s still needed before it can be submitted.</Prompt>
+          <p>Needs <Code>releases:write</Code>. Drafts stay in your account until you submit them; you can also open and edit them in the dashboard. See <a href="#releases" className={LINK}>Press releases and credits</a>.</p>
+        </div>
+        <div id="use-submit" className="scroll-mt-20 space-y-1.5">
+          <Sub>Submit for distribution</Sub>
+          <Prompt>Show me the final Acme Robotics release, then submit it for distribution.</Prompt>
+          <p>
+            Needs <Code>releases:submit</Code>, which is off unless you choose it. Submitting sends the release straight to Newsworthy
+            editors (skipping stakeholder approval) and uses one press release credit. Read the release before you confirm.
+          </p>
+        </div>
+        <div id="use-share-list" className="scroll-mt-20 space-y-1.5">
+          <Sub>Manage a Share List</Sub>
+          <Prompt>Add the people in this spreadsheet to Acme Robotics&apos; Share List, and remove anyone from example.com.</Prompt>
+          <p>Needs <Code>sharelist:write</Code>. New members get a welcome email. See <a href="#share-list" className={LINK}>Share List</a>.</p>
+        </div>
+        <div id="use-status" className="scroll-mt-20 space-y-1.5">
+          <Sub>Check credits and status</Sub>
+          <Prompt>How many press release credits do I have left, and what&apos;s the status of my Acme Robotics releases? Did an editor leave any feedback?</Prompt>
+          <p>Needs <Code>brands:read</Code> and <Code>releases:read</Code>. Reading never changes anything.</p>
+        </div>
+      </Section>
+
       <Section id="requirements" title="Requirements">
         <p>All three are required, and all are re-checked on every request:</p>
         <ol className="list-decimal pl-5 space-y-1">
@@ -292,16 +432,16 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
             contact your Newsworthy representative.
           </li>
           <li>
-            <strong>An active MCP key</strong>, created on this page.
+            <strong>A way in:</strong> sign in from a chat app (ChatGPT, Claude, Grok), or an active MCP key created on this page.
           </li>
         </ol>
         <p>
-          If Agency Features are turned off or an administrator disables MCP access, every key on the account stops working immediately.
+          If Agency Features are turned off or an administrator disables MCP access, every key and connected app on the account stops working immediately.
           The keys are not deleted and work again once access is restored, unless they have expired or been revoked.
         </p>
       </Section>
 
-      <Section id="keys" title="Managing keys">
+      <Section id="keys" title="Keys and connected apps">
         <p className="font-medium text-gray-900 dark:text-gray-100">Create a key</p>
         <ol className="list-decimal pl-5 space-y-1">
           <li>Click <strong>Create MCP Key</strong>.</li>
@@ -340,103 +480,155 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         </p>
       </Section>
 
-      <Section id="connect" title="Connecting a client" description={`Remote MCP server, Streamable HTTP transport, at ${endpoint}`}>
-        <p>There are two ways to connect:</p>
-        <ul className="list-disc pl-5 space-y-1">
+      <Section id="connect" title="How connecting works" description={`Server URL: ${endpoint} (remote MCP, Streamable HTTP)`}>
+        <p>Every AI tool connects to the same server URL, in one of two ways:</p>
+        <Table
+          head={['', 'Sign in with Newsworthy', 'MCP key']}
+          rows={[
+            ['For', 'ChatGPT, Claude, Grok, and Claude Code, Cursor or VS Code if you prefer', 'Claude Code, Cursor, VS Code, the OpenAI and xAI APIs, scripts and your own agents'],
+            ['Setup', 'Add the server URL in the app, sign in, choose permissions, click Allow', 'Create a key on this page, then put it in the tool’s settings'],
+            ['Acts as', 'You, with the permissions you chose when signing in', 'You, with the key’s permissions'],
+            ['Manage it', <span key="m">Listed under <strong>Connected apps</strong> on this page; disconnect any time</span>, <span key="k">Listed under your keys on this page; revoke any time</span>],
+          ]}
+        />
+        <Sub>What happens when you sign in</Sub>
+        <Steps>
+          <li>The app opens a Newsworthy page. Sign in if you aren&apos;t already.</li>
+          <li>Check the app&apos;s name and where you&apos;ll be sent back to. Only continue if you started the connection yourself.</li>
           <li>
-            <strong>Sign in with Newsworthy</strong> (OAuth), for chat apps such as ChatGPT, Claude and Grok. You add the server URL in the
-            app, sign in, and choose what the app may do. No key is needed; the app appears under <strong>Connected apps</strong> on this page.
+            Choose what the app may do. Everything except <Code>releases:submit</Code> is selected unless the app asked for specific
+            permissions; tick <Code>releases:submit</Code> only if you want the app to send releases to editors.
           </li>
+          <li>Optionally limit it to some brands, and choose how long it stays connected (30 to 365 days).</li>
+          <li>Click <strong>Allow</strong>. You&apos;re sent back to the app, which can now use Newsworthy.</li>
+        </Steps>
+        <p>
+          When the connection expires, or after you disconnect it, the app asks you to sign in again. Connecting the same app again replaces
+          its earlier connection, so you can do that to change its permissions.
+        </p>
+      </Section>
+
+      <Section id="chatgpt" title="ChatGPT" description="Sign in. Custom connectors depend on your ChatGPT plan and, in business workspaces, on your admin's settings.">
+        <Steps>
+          <li>In ChatGPT, open <strong>Settings → Apps</strong> (called <strong>Apps &amp; Connectors</strong> in some versions).</li>
           <li>
-            <strong>An MCP key</strong>, for Claude Code, Cursor, scripts and your own agents. Send it in the <Code>Authorization</Code>{' '}
-            header as <Code>Bearer nw_mcp_YOUR_KEY</Code> (the bare key is also accepted).
+            If you don&apos;t see a <strong>Create</strong> button, open <strong>Advanced settings</strong> and turn on{' '}
+            <strong>Developer mode</strong>. In business workspaces an admin may need to allow it first.
           </li>
-        </ul>
+          <li>Click <strong>Create</strong>. Enter the name <Code>Newsworthy</Code> and the MCP server URL <Code>{endpoint}</Code>.</li>
+          <li>Set authentication to <strong>OAuth</strong>, confirm you trust the app, and click <strong>Create</strong>.</li>
+          <li>Sign in to Newsworthy when ChatGPT asks, choose permissions and click <strong>Allow</strong>.</li>
+          <li>In a new chat, click <strong>+</strong> and turn on Newsworthy (under <strong>More</strong> or <strong>Developer mode</strong>), then ask: <em>&quot;List my Newsworthy brands.&quot;</em></li>
+        </Steps>
+        <p>
+          ChatGPT asks you to confirm before it runs tools that change things. See OpenAI&apos;s{' '}
+          <Ext href="https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta">developer mode guide</Ext>{' '}
+          if the menus look different.
+        </p>
+      </Section>
 
-        <p className="font-medium text-gray-900 dark:text-gray-100">Chat apps: sign in with Newsworthy</p>
-        <ol className="list-decimal pl-5 space-y-1">
-          <li>In the app, add a custom MCP connector with the server URL <Code>{endpoint}</Code>.</li>
-          <li>When the app sends you to Newsworthy, sign in (if you aren&apos;t already).</li>
+      <Section id="claude" title="Claude (claude.ai, desktop app and mobile)" description="Sign in. Available on Free (one custom connector), Pro, Max, Team and Enterprise plans.">
+        <Steps>
           <li>
-            Check the app name and where you&apos;ll be sent back to, then choose its permissions, an optional brand limit and how long it stays
-            connected. Click <strong>Allow</strong>.
+            <strong>Individual plans:</strong> open <Ext href="https://claude.ai/customize/connectors">Connectors</Ext> in Settings, click{' '}
+            <strong>Add</strong>, then <strong>Add custom connector</strong>.{' '}
+            <strong>Team and Enterprise:</strong> an Owner first adds it under <strong>Organization settings → Connectors</strong>.
           </li>
-        </ol>
+          <li>Enter the name <Code>Newsworthy</Code> and the server URL <Code>{endpoint}</Code>. Leave the advanced settings empty, and click <strong>Add</strong>.</li>
+          <li>Click <strong>Connect</strong>, sign in to Newsworthy, choose permissions and click <strong>Allow</strong>. On Team and Enterprise plans each member connects with their own Newsworthy account.</li>
+          <li>In a chat, open the <strong>+</strong> (tools) menu and make sure Newsworthy is turned on, then ask: <em>&quot;List my Newsworthy brands.&quot;</em></li>
+        </Steps>
         <p>
-          Apps start with every permission except <Code>releases:submit</Code> selected unless they ask for specific ones. You can untick
-          anything before allowing. To cut an app off, disconnect it under <strong>Connected apps</strong> on this page.
+          Connectors added on claude.ai also work in the Claude desktop and mobile apps. Claude asks before running tools unless you
+          choose <strong>Always allow</strong>; keep asking for tools that submit releases. See{' '}
+          <Ext href="https://claude.com/docs/connectors/custom/remote-mcp">Claude&apos;s connector guide</Ext>.
         </p>
+        <p className="text-xs text-gray-500 dark:text-gray-400">
+          Using a key instead: choose <strong>No sign-in</strong> and add the request header <Code>authorization</Code> with the value{' '}
+          <Code>Bearer nw_mcp_YOUR_KEY</Code>. On Team and Enterprise plans everyone in the organization then shares that one key.
+        </p>
+      </Section>
 
-        <p className="font-medium text-gray-900 dark:text-gray-100">Claude (claude.ai chat, the Claude desktop app and mobile)</p>
-        <ol className="list-decimal pl-5 space-y-1">
-          <li>
-            <strong>Individual plans:</strong> open{' '}
-            <a href="https://claude.ai/customize/connectors" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">Connectors</a>, click <strong>Add</strong>, then{' '}
-            <strong>Add custom connector</strong>. <strong>Team and Enterprise:</strong> an Owner opens{' '}
-            <strong>Organization settings → Connectors</strong>, clicks <strong>Add</strong> and picks the custom (Web) option.
-          </li>
-          <li>Enter a name (for example <Code>Newsworthy</Code>) and the server URL <Code>{endpoint}</Code>, then click <strong>Add</strong>.</li>
-          <li>Click <strong>Connect</strong> and sign in to Newsworthy. On Team and Enterprise plans, each member connects and signs in with their own Newsworthy account.</li>
-        </ol>
-        <p>
-          Custom connectors are available on Free, Pro, Max, Ultra, Team and Enterprise plans (Free allows one). See{' '}
-          <a href="https://claude.com/docs/connectors/custom/remote-mcp" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">Claude&apos;s connector guide</a>. To use an MCP key
-          instead, choose <strong>No sign-in</strong> and add a <strong>Request header</strong> <Code>authorization</Code> with the value{' '}
-          <Code>Bearer nw_mcp_YOUR_KEY</Code>; on Team and Enterprise plans that key is then shared by the whole organization.
-        </p>
+      <Section id="grok" title="Grok" description="Sign in.">
+        <Steps>
+          <li>Open <Ext href="https://grok.com/connectors">grok.com/connectors</Ext> and choose to add a custom connector.</li>
+          <li>Enter the name <Code>Newsworthy</Code> and the server URL <Code>{endpoint}</Code>.</li>
+          <li>Sign in to Newsworthy when Grok asks, choose permissions and click <strong>Allow</strong>.</li>
+          <li>In a chat, turn on the Newsworthy connector and ask: <em>&quot;List my Newsworthy brands.&quot;</em></li>
+        </Steps>
+        <p>Custom connectors depend on your Grok plan. To use Grok models from code instead, see <a href="#apis" className={LINK}>the OpenAI and xAI APIs</a>.</p>
+      </Section>
 
-        <p className="font-medium text-gray-900 dark:text-gray-100">ChatGPT</p>
+      <Section id="claude-code" title="Claude Code" description="Sign in or MCP key.">
+        <Sub>Sign in</Sub>
+        <Pre>{claudeCodeSignIn}</Pre>
         <p>
-          Add Newsworthy as a custom MCP connector (app) in ChatGPT&apos;s settings, with the server URL above and <strong>OAuth</strong> as the
-          authentication, then sign in when ChatGPT asks. Custom connectors depend on your ChatGPT plan and, for business workspaces, on
-          what your workspace admin allows.
+          Then start Claude Code, type <Code>/mcp</Code>, choose <strong>newsworthy</strong> and <strong>Authenticate</strong>. Your browser
+          opens the Newsworthy sign-in page.
         </p>
+        <Sub>With an MCP key</Sub>
+        <Pre>{claudeCode}</Pre>
+        <p>
+          Add <Code>--scope user</Code> to use it in every project, or <Code>--scope project</Code> to share it with a repository through{' '}
+          <Code>.mcp.json</Code> (never commit a key; use sign-in for shared projects).
+        </p>
+      </Section>
 
-        <p className="font-medium text-gray-900 dark:text-gray-100">Grok</p>
+      <Section id="cursor" title="Cursor" description="Sign in or MCP key.">
         <p>
-          Open <a href="https://grok.com/connectors" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">grok.com/connectors</a>, add a custom connector with the server URL
-          above, and sign in when Grok asks.
+          Open <strong>Cursor Settings → MCP</strong> (or <strong>Tools &amp; Integrations</strong>) and add a new MCP server, or edit{' '}
+          <Code>~/.cursor/mcp.json</Code> (all projects) or <Code>.cursor/mcp.json</Code> (one project).
         </p>
+        <Sub>Sign in</Sub>
+        <Pre>{cursorSignIn}</Pre>
+        <p>Cursor shows <strong>Needs login</strong> (or <strong>Connect</strong>) next to the server. Click it and sign in to Newsworthy.</p>
+        <Sub>With an MCP key</Sub>
+        <Pre>{remoteJson}</Pre>
+      </Section>
 
-        <p className="font-medium text-gray-900 dark:text-gray-100">The OpenAI and xAI APIs</p>
+      <Section id="vscode" title="VS Code (GitHub Copilot)" description="Sign in or MCP key. Use Copilot Chat in Agent mode.">
         <p>
-          When you call models through an API rather than a chat app, pass an MCP key in the remote MCP tool&apos;s{' '}
-          <Code>authorization</Code> field. It is not stored, so send it with every request. With the{' '}
-          <a href="https://developers.openai.com/api/docs/guides/tools-connectors-mcp" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">OpenAI Responses API</a>:
+          Run <strong>MCP: Add Server</strong> from the Command Palette and choose HTTP, or create <Code>.vscode/mcp.json</Code> in your
+          workspace (run <strong>MCP: Open User Configuration</strong> for all workspaces).
         </p>
+        <Sub>Sign in</Sub>
+        <Pre>{vscodeSignIn}</Pre>
+        <p>Start the server from the file or the MCP servers list; VS Code asks you to sign in to Newsworthy.</p>
+        <Sub>With an MCP key</Sub>
+        <Pre>{vscodeKey}</Pre>
+        <p>VS Code asks for the key the first time and stores it securely, so it isn&apos;t written into the file.</p>
+      </Section>
+
+      <Section id="apis" title="The OpenAI and xAI APIs" description="MCP key. For your own code calling GPT or Grok models.">
+        <p>
+          Pass an MCP key in the remote MCP tool&apos;s <Code>authorization</Code> field. It isn&apos;t stored, so send it with every
+          request.
+        </p>
+        <Sub>OpenAI Responses API</Sub>
         <Pre>{openaiExample}</Pre>
         <p>
           <Code>require_approval: &quot;always&quot;</Code> makes the API stop and ask your code to approve each tool call. Set it to{' '}
           <Code>&quot;never&quot;</Code> only for keys without <Code>releases:submit</Code>. Use <Code>allowed_tools</Code> to limit which
-          tools the model can see. With the <a href="https://docs.grok.com/developers/tools/remote-mcp" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">xAI API</a>:
+          tools the model can see. See <Ext href="https://developers.openai.com/api/docs/guides/tools-connectors-mcp">OpenAI&apos;s MCP guide</Ext>.
         </p>
+        <Sub>xAI API (Grok models)</Sub>
         <Pre>{xaiExample}</Pre>
+        <p>See <Ext href="https://docs.grok.com/developers/tools/remote-mcp">xAI&apos;s remote MCP guide</Ext>.</p>
+      </Section>
 
-        <p className="font-medium text-gray-900 dark:text-gray-100">Claude Code</p>
-        <Pre>{claudeCode}</Pre>
-
-        <p className="font-medium text-gray-900 dark:text-gray-100">Cursor, and other clients that take a JSON config</p>
-        <p>
-          Add this to <Code>~/.cursor/mcp.json</Code> (or a project&apos;s <Code>.cursor/mcp.json</Code>), or the equivalent file for
-          your client:
-        </p>
+      <Section id="other-clients" title="Other apps and your own agent" description="MCP key, or sign in if the app supports MCP OAuth.">
+        <Sub>Apps that take a JSON config (Windsurf, Cline and others)</Sub>
         <Pre>{remoteJson}</Pre>
-
-        <p className="font-medium text-gray-900 dark:text-gray-100">Claude desktop app (without a connector) and clients that only run local servers</p>
+        <Sub>Apps that only run local servers (including the Claude desktop app&apos;s config file)</Sub>
         <p>Bridge to the remote server with <Code>mcp-remote</Code> (requires Node.js):</p>
         <Pre>{bridgeJson}</Pre>
-
-        <p className="font-medium text-gray-900 dark:text-gray-100">Your own agent</p>
+        <Sub>Your own agent</Sub>
         <p>
-          Any MCP client library that supports Streamable HTTP works. You can also call the server directly with JSON-RPC; see{' '}
-          <a href="#protocol" className="text-blue-600 dark:text-blue-400 hover:underline">Protocol and limits</a>.
+          Any MCP client library that supports Streamable HTTP works, with the key in the <Code>Authorization</Code> header. Apps that
+          support MCP sign-in can discover it automatically from the server URL. You can also call the server directly with JSON-RPC; see{' '}
+          <a href="#protocol" className={LINK}>Protocol and limits</a>.
         </p>
-
-        <p className="font-medium text-gray-900 dark:text-gray-100">Test the connection</p>
-        <p>
-          Ask your assistant <em>&quot;List my Newsworthy brands.&quot;</em> If it returns your brands, you&apos;re connected. Or from a
-          terminal:
-        </p>
+        <Sub>Test a key from a terminal</Sub>
         <Pre>{curlTest}</Pre>
       </Section>
 
@@ -656,7 +848,11 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
             ['"Missing or malformed API key"', <>Check the header is exactly <Code>Authorization: Bearer nw_mcp_…</Code>.</>],
             ['"Invalid API key" or "This API key has expired"', 'Create a new key here and update your assistant.'],
             ['Account refused (403)', 'Turn on Agency Features in Profile, and ask Newsworthy to enable MCP access.'],
-            ['A tool is missing from the assistant', 'The key lacks that permission. Create a key that has it.'],
+            ['Sign-in page says the request can\'t be used', 'Remove the connector in the app and add it again with the exact server URL, then try again.'],
+            ['Sign-in page says MCP access isn\'t available', 'Turn on Agency Features in Profile, and ask Newsworthy to enable MCP access for your account.'],
+            ['A connected app stopped working', 'Its connection expired or was disconnected. Reconnect it in the app and sign in again.'],
+            ['A connected app is missing tools', 'You didn\'t allow that permission. Reconnect the app and tick it on the sign-in page.'],
+            ['A tool is missing from the assistant (key)', 'The key lacks that permission. Create a key that has it.'],
             ['"Brand not found"', 'The key may be limited to other brands. list_brands shows what it can reach.'],
             ['Can\'t create a press release', 'Run get_brand and complete everything under readiness, and check get_credits.'],
             ['Submission refused', 'Run get_press_release and fix the items under readiness.'],

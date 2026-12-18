@@ -1,6 +1,27 @@
 # Newsworthy MCP: Client Guide
 
-This guide explains how to connect an AI assistant (Claude, Cursor, ChatGPT or your own agent) to your Newsworthy account, so it can manage your brands and send press releases to our editors on your behalf.
+This guide explains how to connect an AI tool (ChatGPT, Claude, Grok, Claude Code, Cursor, VS Code or your own agent) to your Newsworthy account, so it can manage your brands and send press releases to our editors on your behalf.
+
+**Server URL:** `https://app.newsworthyai.com/api/mcp`
+
+## Start here
+
+**Connect your AI tool**
+
+| Tool | How it connects |
+|---|---|
+| [ChatGPT](#chatgpt) | Sign in |
+| [Claude (web, desktop, mobile)](#claude-claudeai-desktop-app-and-mobile) | Sign in |
+| [Grok](#grok) | Sign in |
+| [Claude Code](#claude-code) | Sign in or MCP key |
+| [Cursor](#cursor) | Sign in or MCP key |
+| [VS Code (GitHub Copilot)](#vs-code-github-copilot) | Sign in or MCP key |
+| [OpenAI and xAI APIs](#the-openai-and-xai-apis) | MCP key |
+| [Other apps and your own agent](#other-apps-and-your-own-agent) | MCP key |
+
+*Sign in:* add the server URL in the app and sign in with Newsworthy; no key needed. *MCP key:* create a key on the MCP Access page and paste it into the tool.
+
+**Then ask it to do something:** [set up a brand](#set-up-a-brand) · [add logos and images](#add-logos-and-images) · [write a press release](#write-a-press-release) · [submit for distribution](#submit-for-distribution) · [manage a Share List](#manage-a-share-list) · [check credits and status](#check-credits-and-status)
 
 ## What you can do with it
 
@@ -18,11 +39,11 @@ MCP access is turned on by a Newsworthy administrator for each account. You need
 
 1. **Agency Features** are on for your account.
 2. **MCP access is enabled** for your account. If you don't see it, ask your Newsworthy contact to enable it.
-3. **An MCP key** that you create yourself (see below).
+3. **A way in:** sign in from a chat app (ChatGPT, Claude, Grok), or an MCP key that you create yourself (see below).
 
 If the MCP Access page at `/settings/mcp` says your account isn't eligible, contact your Newsworthy contact.
 
-## Step 1: Create an MCP key
+## Step 1: Create an MCP key (skip this if you sign in)
 
 1. Sign in to Newsworthy and open **MCP Access** (`/settings/mcp`).
 2. Click **Create MCP Key**.
@@ -50,33 +71,124 @@ To stop an assistant from having access, click the trash icon next to the key. R
 
 An assistant only sees the tools that match its key's permissions. A key with only `releases:write` can draft releases but cannot submit them.
 
-## Step 2: Connect your assistant
+## Step 2: Connect your AI tool
 
-The server address is:
+Every tool uses the same server URL, `https://app.newsworthyai.com/api/mcp`, in one of two ways:
 
+- **Sign in with Newsworthy** (ChatGPT, Claude, Grok, and optionally Claude Code, Cursor and VS Code). Add the URL in the app; it sends you to a Newsworthy page where you sign in, check the app name and where you'll be sent back to, choose its permissions (everything except `releases:submit` is selected unless the app asked for specific ones), an optional brand limit and how long it stays connected, then click **Allow**. Connected apps are listed on the MCP Access page, where you can disconnect them. Connecting the same app again replaces its earlier connection.
+- **An MCP key**, sent in the `Authorization` header as `Bearer nw_mcp_...` (the bare key is also accepted).
+
+### ChatGPT
+
+*Sign in. Custom connectors depend on your ChatGPT plan and, in business workspaces, on your admin's settings.*
+
+1. In ChatGPT, open **Settings → Apps** (called **Apps & Connectors** in some versions).
+2. If you don't see a **Create** button, open **Advanced settings** and turn on **Developer mode**. In business workspaces an admin may need to allow it first.
+3. Click **Create**. Enter the name `Newsworthy` and the MCP server URL `https://app.newsworthyai.com/api/mcp`.
+4. Set authentication to **OAuth**, confirm you trust the app, and click **Create**.
+5. Sign in to Newsworthy when ChatGPT asks, choose permissions and click **Allow**.
+6. In a new chat, click **+** and turn on Newsworthy, then ask: "List my Newsworthy brands."
+
+### Claude (claude.ai, desktop app and mobile)
+
+*Sign in. Available on Free (one custom connector), Pro, Max, Team and Enterprise plans.*
+
+1. **Individual plans:** open Settings → Connectors (`claude.ai/customize/connectors`), click **Add**, then **Add custom connector**. **Team and Enterprise:** an Owner first adds it under **Organization settings → Connectors**.
+2. Enter the name `Newsworthy` and the server URL `https://app.newsworthyai.com/api/mcp`. Leave the advanced settings empty, and click **Add**.
+3. Click **Connect**, sign in to Newsworthy, choose permissions and click **Allow**. On Team and Enterprise plans each member connects with their own Newsworthy account.
+4. In a chat, open the **+** (tools) menu, make sure Newsworthy is on, and ask: "List my Newsworthy brands."
+
+Connectors added on claude.ai also work in the desktop and mobile apps. To use a key instead, choose **No sign-in** and add the request header `authorization` with the value `Bearer nw_mcp_YOUR_KEY` (on Team and Enterprise plans, everyone then shares that key).
+
+### Grok
+
+*Sign in.*
+
+1. Open grok.com/connectors and choose to add a custom connector.
+2. Enter the name `Newsworthy` and the server URL `https://app.newsworthyai.com/api/mcp`.
+3. Sign in to Newsworthy when Grok asks, choose permissions and click **Allow**.
+4. In a chat, turn on the Newsworthy connector and ask: "List my Newsworthy brands."
+
+### Claude Code
+
+Sign in:
+
+```bash
+claude mcp add --transport http newsworthy https://app.newsworthyai.com/api/mcp
 ```
-https://app.newsworthyai.com/api/mcp
+
+Then start Claude Code, type `/mcp`, choose **newsworthy** and **Authenticate**; your browser opens the Newsworthy sign-in page.
+
+With an MCP key:
+
+```bash
+claude mcp add --transport http newsworthy https://app.newsworthyai.com/api/mcp \
+  --header "Authorization: Bearer nw_mcp_YOUR_KEY"
 ```
 
-Chat apps sign in instead of using a key (see below). Everything else must include your key in the `Authorization` header as `Bearer nw_mcp_...` (the bare key is also accepted).
+Add `--scope user` to use it in every project. Never commit a key to a shared `.mcp.json`; use sign-in for shared projects.
 
-### Chat apps: sign in with Newsworthy (ChatGPT, Claude, Grok)
+### Cursor
 
-Chat apps connect by signing in, with no key:
+Open **Cursor Settings → MCP** and add a server, or edit `~/.cursor/mcp.json` (all projects) or `.cursor/mcp.json` (one project).
 
-1. In the app, add a custom MCP connector with the server URL `https://app.newsworthyai.com/api/mcp`.
-2. When the app sends you to Newsworthy, sign in.
-3. Check the app name and where you'll be sent back to, choose its permissions, an optional brand limit and how long it stays connected, then click **Allow**.
+Sign in (then click **Needs login** / **Connect** next to the server):
 
-Connected apps are listed on the MCP Access page, where you can disconnect them at any time. They don't count toward the key limit.
+```json
+{
+  "mcpServers": {
+    "newsworthy": { "url": "https://app.newsworthyai.com/api/mcp" }
+  }
+}
+```
 
-- **Claude** (claude.ai, desktop app and mobile): open Connectors (`claude.ai/customize/connectors`), click **Add**, then **Add custom connector**, enter the URL, click **Add**, then **Connect**. On Team and Enterprise plans an Owner adds it under **Organization settings → Connectors**, and each member connects with their own Newsworthy account.
-- **ChatGPT:** add a custom MCP connector (app) in ChatGPT's settings with the URL above and **OAuth** authentication, then sign in. Availability depends on your ChatGPT plan and workspace settings.
-- **Grok:** open grok.com/connectors, add a custom connector with the URL above, and sign in.
+With an MCP key:
+
+```json
+{
+  "mcpServers": {
+    "newsworthy": {
+      "url": "https://app.newsworthyai.com/api/mcp",
+      "headers": { "Authorization": "Bearer nw_mcp_YOUR_KEY" }
+    }
+  }
+}
+```
+
+### VS Code (GitHub Copilot)
+
+Use Copilot Chat in Agent mode. Run **MCP: Add Server** from the Command Palette, or create `.vscode/mcp.json`.
+
+Sign in (VS Code asks you to sign in when the server starts):
+
+```json
+{
+  "servers": {
+    "newsworthy": { "type": "http", "url": "https://app.newsworthyai.com/api/mcp" }
+  }
+}
+```
+
+With an MCP key (VS Code asks for it once and stores it securely):
+
+```json
+{
+  "inputs": [
+    { "type": "promptString", "id": "newsworthy-key", "description": "Newsworthy MCP key", "password": true }
+  ],
+  "servers": {
+    "newsworthy": {
+      "type": "http",
+      "url": "https://app.newsworthyai.com/api/mcp",
+      "headers": { "Authorization": "Bearer ${input:newsworthy-key}" }
+    }
+  }
+}
+```
 
 ### The OpenAI and xAI APIs
 
-When calling models through an API rather than a chat app, pass an MCP key in the remote MCP tool's `authorization` field on every request (OpenAI Responses API shown; the xAI API at `https://api.grok.com/v1/responses` takes the same fields):
+For your own code calling GPT or Grok models. Pass an MCP key in the remote MCP tool's `authorization` field on every request (OpenAI Responses API shown; the xAI API at `https://api.grok.com/v1/responses` takes the same fields):
 
 ```json
 {
@@ -88,51 +200,66 @@ When calling models through an API rather than a chat app, pass an MCP key in th
 }
 ```
 
-### Claude Code
+Keep `require_approval: "always"` unless the key lacks `releases:submit`, and use `allowed_tools` to limit what the model sees.
 
-```bash
-claude mcp add --transport http newsworthy https://app.newsworthyai.com/api/mcp \
-  --header "Authorization: Bearer nw_mcp_YOUR_KEY"
-```
+### Other apps and your own agent
 
-### Cursor
-
-Add this to `~/.cursor/mcp.json` (or the project's `.cursor/mcp.json`):
-
-```json
-{
-  "mcpServers": {
-    "newsworthy": {
-      "url": "https://app.newsworthyai.com/api/mcp",
-      "headers": {
-        "Authorization": "Bearer nw_mcp_YOUR_KEY"
-      }
-    }
-  }
-}
-```
-
-### Other MCP clients
-
-Any client that supports a remote MCP server over HTTP (Streamable HTTP) works. Set the URL above and add the `Authorization` header. If your client only supports local servers, bridge it with `mcp-remote`:
+Apps that take a JSON config (Windsurf, Cline and others) use the same `mcpServers` block as Cursor. Apps that only run local servers can bridge with `mcp-remote` (requires Node.js):
 
 ```json
 {
   "mcpServers": {
     "newsworthy": {
       "command": "npx",
-      "args": [
-        "mcp-remote",
-        "https://app.newsworthyai.com/api/mcp",
-        "--header",
-        "Authorization: Bearer nw_mcp_YOUR_KEY"
-      ]
+      "args": ["mcp-remote", "https://app.newsworthyai.com/api/mcp", "--header", "Authorization: Bearer nw_mcp_YOUR_KEY"]
     }
   }
 }
 ```
 
-After connecting, ask your assistant something simple, such as "List my Newsworthy brands." If it returns your brands, you're connected.
+Your own agent can use any MCP client library that supports Streamable HTTP, with the key in the `Authorization` header.
+
+After connecting, ask something simple, such as "List my Newsworthy brands." If it returns your brands, you're connected.
+
+## What you can ask
+
+Replace the details with your own.
+
+### Set up a brand
+
+> Create a Newsworthy brand for Acme Robotics using the details on acmerobotics.com. Make Jane Doe (jane@acmerobotics.com) the PR contact, then tell me what's still missing.
+
+Needs `brands:write`.
+
+### Add logos and images
+
+> Use this file as Acme Robotics' logo, and add the attached product photo as a news image.
+
+Needs `assets:write`. Attach the files in the chat, or give a public link.
+
+### Write a press release
+
+> Draft a press release for Acme Robotics announcing our new warehouse robot, launching March 3. Use the product photo, and tell me anything that's still needed before it can be submitted.
+
+Needs `releases:write`. Drafts stay in your account until submitted, and you can edit them in the dashboard.
+
+### Submit for distribution
+
+> Show me the final Acme Robotics release, then submit it for distribution.
+
+Needs `releases:submit`. The release goes straight to editors (skipping stakeholder approval) and uses one credit. Read it before you confirm.
+
+### Manage a Share List
+
+> Add the people in this spreadsheet to Acme Robotics' Share List, and remove anyone from example.com.
+
+Needs `sharelist:write`. New members get a welcome email.
+
+### Check credits and status
+
+> How many press release credits do I have left, and what's the status of my Acme Robotics releases? Did an editor leave any feedback?
+
+Needs `brands:read` and `releases:read`.
 
 ## What to give your assistant
 
@@ -258,6 +385,10 @@ If an editor returns a release, it goes back to draft. Ask your assistant to run
 | Assistant reports the key is invalid, expired or revoked | Create a new key in MCP Access and update your assistant's configuration. |
 | Access is refused for the account | Confirm Agency Features are on and MCP access is enabled. Contact your Newsworthy contact if not. |
 | A tool is missing from the assistant | The key doesn't have the permission for it. Create a new key with the right permissions. |
+| Sign-in page says the request can't be used | Remove the connector in the app and add it again with the exact server URL. |
+| Sign-in page says MCP access isn't available | Turn on Agency Features in Profile, and ask your Newsworthy contact to enable MCP access. |
+| A connected app stopped working | Its connection expired or was disconnected. Reconnect it in the app and sign in again. |
+| A connected app is missing tools | You didn't allow that permission. Reconnect the app and tick it on the sign-in page. |
 | Brand not found | The key may be limited to other brands. Check the key's brand limit, or use `list_brands` to see what the key can reach. |
 | Submission refused: no credits | Check `get_credits`. Ask your Newsworthy contact about adding credits. |
 | Submission refused: missing items | Run `get_press_release` to see the missing items, then fix them and try again. |
