@@ -49,24 +49,25 @@ export function isPrivateAddress(ip: string): boolean {
   return true // not an IP at all: refuse
 }
 
-async function assertPublicUrl(raw: string): Promise<URL> {
+/** Refuse URLs that would make the server reach a private or internal host. `field` names the argument in errors. */
+export async function assertPublicUrl(raw: string, field = 'image_url'): Promise<URL> {
   let url: URL
   try {
     url = new URL(raw)
   } catch {
-    throw new McpToolError('image_url is not a valid URL')
+    throw new McpToolError(`${field} is not a valid URL`)
   }
-  if (url.protocol !== 'https:') throw new McpToolError('image_url must be an https:// URL')
-  if (url.username || url.password) throw new McpToolError('image_url must not contain credentials')
+  if (url.protocol !== 'https:') throw new McpToolError(`${field} must be an https:// URL`)
+  if (url.username || url.password) throw new McpToolError(`${field} must not contain credentials`)
   const host = url.hostname.replace(/^\[|\]$/g, '')
   if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal')) {
-    throw new McpToolError('image_url must point to a public host')
+    throw new McpToolError(`${field} must point to a public host`)
   }
 
   const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true }).catch(() => [])
-  if (addresses.length === 0) throw new McpToolError('image_url host could not be resolved')
+  if (addresses.length === 0) throw new McpToolError(`${field} host could not be resolved`)
   if (addresses.some((a) => isPrivateAddress(a.address))) {
-    throw new McpToolError('image_url must point to a public host')
+    throw new McpToolError(`${field} must point to a public host`)
   }
   return url
 }

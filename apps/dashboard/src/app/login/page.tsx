@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, Suspense } from 'react'
+import { useState, useEffect, Suspense } from 'react'
 import { signIn } from 'next-auth/react'
 import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
@@ -21,6 +21,15 @@ function LoginForm() {
 
   const searchParams = useSearchParams()
   const errorParam = searchParams.get('error')
+
+  // Coming from "Connect an app" (MCP OAuth): remember where to return after
+  // sign-in, whichever sign-in method is used. /api/auth/sso-redirect reads it.
+  useEffect(() => {
+    const next = searchParams.get('next')
+    if (next && next.startsWith('/oauth/authorize?')) {
+      document.cookie = `nw_login_next=${encodeURIComponent(next)}; path=/; max-age=900; samesite=lax; secure`
+    }
+  }, [searchParams])
 
   const handleCredentialsLogin = async (e: React.FormEvent) => {
     e.preventDefault()

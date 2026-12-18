@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getEffectiveSession } from '@/lib/auth'
 import { db } from '@/db'
 import { company, mcpAccountAccess, mcpApiKeys, users } from '@/db/schema'
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { v4 as uuidv4 } from 'uuid'
 import { accountGateError, generateMcpKey, hashMcpKey, mcpKeyPrefix } from '@/lib/mcp/auth'
 import { ALL_MCP_SCOPES, normalizeScopes } from '@/lib/mcp/scopes'
@@ -41,7 +41,12 @@ export async function GET() {
   const gate = await requireMcpAccount()
   if ('error' in gate) return gate.error
 
-  const rows = await db.select().from(mcpApiKeys).where(eq(mcpApiKeys.userId, gate.userId)).orderBy(mcpApiKeys.createdAt)
+  // API keys only; OAuth app connections are listed separately on the MCP Access page.
+  const rows = await db
+    .select()
+    .from(mcpApiKeys)
+    .where(and(eq(mcpApiKeys.userId, gate.userId), isNull(mcpApiKeys.oauthClientId)))
+    .orderBy(mcpApiKeys.createdAt)
 
   const brandIds = [...new Set(rows.flatMap((r) => r.companyIds ?? []))]
   const brands = brandIds.length
@@ -115,7 +120,7 @@ export async function POST(request: NextRequest) {
   const active = await db
     .select({ id: mcpApiKeys.id })
     .from(mcpApiKeys)
-    .where(and(eq(mcpApiKeys.userId, userId), eq(mcpApiKeys.isActive, true)))
+    .where(and(eq(mcpApiKeys.userId, userId), eq(mcpApiKeys.isActive, true), isNull(mcpApiKeys.oauthClientId)))
   if (active.length >= MAX_ACTIVE_KEYS) {
     return NextResponse.json({ error: `You can have at most ${MAX_ACTIVE_KEYS} active keys. Revoke one first.` }, { status: 409 })
   }

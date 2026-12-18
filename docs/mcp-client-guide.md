@@ -58,23 +58,25 @@ The server address is:
 https://app.newsworthyai.com/api/mcp
 ```
 
-Every request must include your key in the `Authorization` header as `Bearer nw_mcp_...` (the bare key is also accepted).
+Chat apps sign in instead of using a key (see below). Everything else must include your key in the `Authorization` header as `Bearer nw_mcp_...` (the bare key is also accepted).
 
-### Claude (claude.ai chat, desktop app and mobile)
+### Chat apps: sign in with Newsworthy (ChatGPT, Claude, Grok)
 
-Add Newsworthy as a custom connector (Free, Pro, Max, Ultra, Team and Enterprise plans; Free allows one):
+Chat apps connect by signing in, with no key:
 
-1. Individual plans: open Connectors (`claude.ai/customize/connectors`), click **Add**, then **Add custom connector**. Team and Enterprise: an Owner opens **Organization settings → Connectors**, clicks **Add** and picks the custom (Web) option.
-2. Enter a name and the server URL `https://app.newsworthyai.com/api/mcp`.
-3. Choose **No sign-in** as the sign-in method.
-4. Under **Request headers**, add `authorization` with the value `Bearer nw_mcp_YOUR_KEY` (or choose **Send as: Authorization: Bearer** and enter just the key).
-5. Click **Continue**, then **Add**.
+1. In the app, add a custom MCP connector with the server URL `https://app.newsworthyai.com/api/mcp`.
+2. When the app sends you to Newsworthy, sign in.
+3. Check the app name and where you'll be sent back to, choose its permissions, an optional brand limit and how long it stays connected, then click **Allow**.
 
-On Team and Enterprise plans the header is shared by the whole organization, so use a dedicated, limited key. Sign-in settings can't be edited later: to rotate the key, remove the connector and add it again.
+Connected apps are listed on the MCP Access page, where you can disconnect them at any time. They don't count toward the key limit.
 
-### ChatGPT
+- **Claude** (claude.ai, desktop app and mobile): open Connectors (`claude.ai/customize/connectors`), click **Add**, then **Add custom connector**, enter the URL, click **Add**, then **Connect**. On Team and Enterprise plans an Owner adds it under **Organization settings → Connectors**, and each member connects with their own Newsworthy account.
+- **ChatGPT:** add a custom MCP connector (app) in ChatGPT's settings with the URL above and **OAuth** authentication, then sign in. Availability depends on your ChatGPT plan and workspace settings.
+- **Grok:** open grok.com/connectors, add a custom connector with the URL above, and sign in.
 
-The ChatGPT app's custom connectors only support OAuth sign-in or no authentication, so they can't send a Newsworthy key. Use the OpenAI Responses API instead, passing the key in the MCP tool's `authorization` field on every request:
+### The OpenAI and xAI APIs
+
+When calling models through an API rather than a chat app, pass an MCP key in the remote MCP tool's `authorization` field on every request (OpenAI Responses API shown; the xAI API at `https://api.grok.com/v1/responses` takes the same fields):
 
 ```json
 {
@@ -85,10 +87,6 @@ The ChatGPT app's custom connectors only support OAuth sign-in or no authenticat
   "require_approval": "always"
 }
 ```
-
-### Grok
-
-Use the xAI API (`https://api.grok.com/v1/responses`) remote MCP tool with the same `server_url` and your key in `authorization`. The Grok app's connectors (grok.com/connectors) can only be used if they let you enter an API key or header rather than asking you to sign in.
 
 ### Claude Code
 

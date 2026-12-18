@@ -3,6 +3,8 @@ import { db } from '@/db'
 import { mcpAccountAccess, mcpApiKeys, users, userProfiles } from '@/db/schema'
 import { and, eq } from 'drizzle-orm'
 import { normalizeScopes, type McpScope } from './scopes'
+import { ACCESS_TOKEN_PREFIX } from './oauth/config'
+import { verifyAccessToken } from './oauth/tokens'
 
 export const MCP_KEY_PREFIX = 'nw_mcp_'
 const KEY_LOOKUP_LENGTH = 16 // "nw_mcp_" + first 9 hex chars
@@ -22,7 +24,8 @@ export interface McpContext {
 
 export type McpAuthResult =
   | { ok: true; ctx: McpContext }
-  | { ok: false; status: 401 | 403; message: string }
+  /** oauthError: RFC 6750 error for WWW-Authenticate, set when an OAuth access token was presented. */
+  | { ok: false; status: 401 | 403; message: string; oauthError?: 'invalid_token' }
 
 // ── Key helpers ──
 
@@ -84,9 +87,36 @@ export function accountGateError(user: {
   return null
 }
 
+/** The bearer credential if it is an OAuth access token (nw_mcpat_...). */
+function extractAccessToken(request: Request): string | null {
+  const parts = (request.headers.get('authorization') ?? '').trim().split(/\s+/)
+  if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') return null
+  return parts[1].startsWith(ACCESS_TOKEN_PREFIX) && parts[1].length <= 128 ? parts[1] : null
+}
+
+/**
+ * OAuth access tokens (apps connected with "Sign in with Newsworthy"). The
+ * token resolves to its connection, an mcp_api_keys row, and from there is
+ * treated exactly like an API key, limited to the token's scopes.
+ */
+async function authenticateAccessToken(token: string): Promise<McpAuthResult> {
+  const invalid: McpAuthResult = { ok: false, status: 401, message: 'Invalid or expired access token', oauthError: 'invalid_token' }
+  const verified = await verifyAccessToken(token)
+  if (!verified) return invalid
+
+  const [connection] = await db.select().from(mcpApiKeys).where(eq(mcpApiKeys.id, verified.keyId)).limit(1)
+  if (!connection || !connection.isActive || connection.revokedAt || connection.oauthClientId === null) return invalid
+  if (connection.expiresAt && connection.expiresAt.getTime() <= Date.now()) return invalid
+
+  const scopes = normalizeScopes(connection.scopes).filter((s) => verified.scopes.includes(s))
+  return contextForKey(connection, scopes)
+}
+
 export async function authenticateMcp(request: Request): Promise<McpAuthResult> {
   const key = extractMcpKey(request)
   if (!key) {
+    const accessToken = extractAccessToken(request)
+    if (accessToken) return authenticateAccessToken(accessToken)
     return { ok: false, status: 401, message: 'Missing or malformed API key. Send "Authorization: Bearer nw_mcp_..."' }
   }
 
@@ -104,6 +134,11 @@ export async function authenticateMcp(request: Request): Promise<McpAuthResult> 
     return { ok: false, status: 401, message: 'This API key has expired' }
   }
 
+  return contextForKey(match, normalizeScopes(match.scopes))
+}
+
+/** Account gate, user lookup and context for a verified key (or OAuth connection). */
+async function contextForKey(match: typeof mcpApiKeys.$inferSelect, scopes: McpScope[]): Promise<McpAuthResult> {
   const [user] = await db
     .select({
       id: users.id,
@@ -143,7 +178,7 @@ export async function authenticateMcp(request: Request): Promise<McpAuthResult> 
       userName,
       keyId: match.id,
       keyUuid: match.uuid,
-      scopes: normalizeScopes(match.scopes),
+      scopes,
       // Only NULL means "all owned brands". An empty array stays restrictive.
       companyIds: match.companyIds ?? null,
       audit: {},

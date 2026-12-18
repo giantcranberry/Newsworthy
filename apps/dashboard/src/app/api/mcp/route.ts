@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateMcp } from '@/lib/mcp/auth'
 import { handleMcpMessage, type JsonRpcRequest, type JsonRpcResponse } from '@/lib/mcp/server'
 import { checkRateLimit } from '@/lib/a2a/rate-limit'
+import { protectedResourceMetadataUrl } from '@/lib/mcp/oauth/config'
 import {
   MCP_IP_LIMIT_PER_MIN as IP_LIMIT_PER_MIN,
   MCP_KEY_LIMIT_PER_MIN as KEY_LIMIT_PER_MIN,
@@ -24,6 +25,7 @@ const baseHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, Accept, MCP-Protocol-Version, Mcp-Session-Id',
+  'Access-Control-Expose-Headers': 'WWW-Authenticate',
   'Cache-Control': 'no-store',
 }
 
@@ -42,6 +44,14 @@ function clientIp(request: NextRequest): string {
     request.headers.get('x-real-ip') ||
     '127.0.0.1'
   )
+}
+
+// resource_metadata lets OAuth clients discover how to sign in (RFC 9728, MCP
+// authorization spec). API-key clients ignore it.
+function wwwAuthenticate(oauthError?: string) {
+  const parts = [`realm="newsworthy-mcp"`, `resource_metadata="${protectedResourceMetadataUrl()}"`]
+  if (oauthError) parts.push(`error="${oauthError}"`)
+  return `Bearer ${parts.join(', ')}`
 }
 
 export async function OPTIONS() {
@@ -70,7 +80,7 @@ export async function POST(request: NextRequest) {
     return httpError(
       authResult.status,
       authResult.message,
-      authResult.status === 401 ? { 'WWW-Authenticate': 'Bearer realm="newsworthy-mcp"' } : {},
+      authResult.status === 401 ? { 'WWW-Authenticate': wwwAuthenticate(authResult.oauthError) } : {},
     )
   }
   const { ctx } = authResult

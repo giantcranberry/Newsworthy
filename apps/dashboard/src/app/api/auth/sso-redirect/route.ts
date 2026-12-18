@@ -55,6 +55,20 @@ export async function GET(request: NextRequest) {
     return res
   }
 
+  // Return to an MCP app-connection request after sign-in (set by /login).
+  // Only /oauth/authorize paths are honored, so this can't become an open redirect.
+  const returnTo = request.cookies.get('nw_login_next')?.value
+  const clearReturnTo = (res: NextResponse) => {
+    if (returnTo !== undefined) res.cookies.set('nw_login_next', '', { path: '/', maxAge: 0 })
+    return res
+  }
+  if (action === 'login' && (next === '/dashboard' || next === '/') && returnTo) {
+    try {
+      const decoded = decodeURIComponent(returnTo)
+      if (decoded.startsWith('/oauth/authorize?')) next = decoded
+    } catch {}
+  }
+
   let hasSessionUser = false
 
   if (action === 'login') {
@@ -68,7 +82,7 @@ export async function GET(request: NextRequest) {
   // Graceful fallback: on localhost, or if no WEBSITE_URL / SSO_SECRET, skip SSO bounce
   if (isLocalhost || !websiteUrl || !ssoSecret) {
     console.log('[SSO Redirect] Skipping SSO bounce', { isLocalhost })
-    return withExpandHint(NextResponse.redirect(new URL(next, request.url)))
+    return clearReturnTo(withExpandHint(NextResponse.redirect(new URL(next, request.url))))
   }
 
   // For login action, verify user has a valid session before the website SSO bounce.
@@ -92,5 +106,5 @@ export async function GET(request: NextRequest) {
   callbackUrl.searchParams.set('token', token)
   callbackUrl.searchParams.set('next', dashboardUrl)
 
-  return withExpandHint(NextResponse.redirect(callbackUrl.toString()))
+  return clearReturnTo(withExpandHint(NextResponse.redirect(callbackUrl.toString())))
 }
