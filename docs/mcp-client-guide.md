@@ -80,14 +80,16 @@ Every tool uses the same server URL, `https://app.newsworthyai.com/api/mcp`, in 
 
 ### ChatGPT
 
-*Sign in. Custom connectors depend on your ChatGPT plan and, in business workspaces, on your admin's settings.*
+*Sign in. Custom MCP servers are available on ChatGPT Business and Enterprise/Edu, on the web.*
 
-1. In ChatGPT, open **Settings → Apps** (called **Apps & Connectors** in some versions).
-2. If you don't see a **Create** button, open **Advanced settings** and turn on **Developer mode**. In business workspaces an admin may need to allow it first.
-3. Click **Create**. Enter the name `Newsworthy` and the MCP server URL `https://app.newsworthyai.com/api/mcp`.
-4. Set authentication to **OAuth**, confirm you trust the app, and click **Create**.
+1. In ChatGPT on the web, open **Plugins** (chatgpt.com/plugins), click the **+** button, then **Add custom MCP server**.
+2. Enter the name `Newsworthy` (and a description if you like).
+3. Under **Connection**, enter the MCP server URL `https://app.newsworthyai.com/api/mcp`, and choose **OAuth** as the authentication.
+4. Review the warning, tick **I understand and want to continue**, then click **Create as a plugin**.
 5. Sign in to Newsworthy when ChatGPT asks, choose permissions and click **Allow**.
-6. In a new chat, click **+** and turn on Newsworthy, then ask: "List my Newsworthy brands."
+6. Start a new chat, type **@** and pick Newsworthy, then ask: "List my Newsworthy brands." Mention it with @ again in follow-up messages.
+
+In Business workspaces only admins and owners can create plugins for custom MCP servers; on Enterprise and Edu, admins can grant the **Create plugins with MCPs** permission. Developer mode isn't needed.
 
 ### Claude (claude.ai, desktop app and mobile)
 

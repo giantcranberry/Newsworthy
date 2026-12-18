@@ -201,14 +201,30 @@ async function fetchMetadataDocument(clientId: string): Promise<Record<string, u
   }
 }
 
+/** Whether a client metadata document allows public-client authentication ("none"). */
+export function supportsPublicAuth(doc: Record<string, unknown>): boolean {
+  const preferred = doc.token_endpoint_auth_method
+  const supported = doc.token_endpoint_auth_methods_supported
+  if (preferred === undefined && supported === undefined) return true // RFC 7591 default for CIMD clients here
+  if (preferred === 'none') return true
+  return Array.isArray(supported) && supported.includes('none')
+}
+
 async function upsertFromMetadataDocument(clientId: string): Promise<OAuthClient> {
   const doc = await fetchMetadataDocument(clientId)
   if (doc.client_id !== clientId) {
     throw new OAuthError('invalid_client', 'client_id in the metadata document does not match its URL')
   }
-  const method = (doc.token_endpoint_auth_method ?? 'none') as string
-  if (method !== 'none') {
-    throw new OAuthError('invalid_client', 'Only public clients (token_endpoint_auth_method "none") are supported with metadata documents')
+  // We only accept public clients (PKCE, no client authentication) from
+  // metadata documents. A document may prefer another method but still list
+  // "none" among the methods it supports (ChatGPT prefers private_key_jwt and
+  // supports none); the client then picks "none" because that is all we
+  // advertise for it.
+  if (!supportsPublicAuth(doc)) {
+    throw new OAuthError(
+      'invalid_client',
+      'This app must support token_endpoint_auth_method "none" (a public client with PKCE) to connect with a metadata document',
+    )
   }
   const values = {
     clientName: clientName(doc.client_name),

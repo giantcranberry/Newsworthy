@@ -107,3 +107,19 @@ describe('API keys are unaffected', () => {
     expect(extractMcpKey(req)).toBeNull()
   })
 })
+
+describe('client metadata documents', () => {
+  test('accepts documents that support "none", even if they prefer another method', async () => {
+    const { supportsPublicAuth } = await import('./clients')
+    // ChatGPT's document (https://chatgpt.com/oauth/client.json), Dec 2026.
+    expect(supportsPublicAuth({ token_endpoint_auth_method: 'private_key_jwt', token_endpoint_auth_methods_supported: ['none', 'private_key_jwt'] })).toBe(true)
+    expect(supportsPublicAuth({ token_endpoint_auth_method: 'none' })).toBe(true)
+    expect(supportsPublicAuth({})).toBe(true)
+    expect(supportsPublicAuth({ token_endpoint_auth_method: 'private_key_jwt' })).toBe(false)
+    expect(supportsPublicAuth({ token_endpoint_auth_methods_supported: ['private_key_jwt'] })).toBe(false)
+  })
+
+  test('advertises RFC 9207 iss support', () => {
+    expect(authorizationServerMetadata().authorization_response_iss_parameter_supported).toBe(true)
+  })
+})

@@ -529,22 +529,23 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         </p>
       </Section>
 
-      <Section id="chatgpt" title="ChatGPT" description="Sign in. Custom connectors depend on your ChatGPT plan and, in business workspaces, on your admin's settings.">
+      <Section id="chatgpt" title="ChatGPT" description="Sign in. Custom MCP servers are available on ChatGPT Business and Enterprise/Edu, on the web.">
         <Steps>
-          <li>In ChatGPT, open <strong>Settings → Apps</strong> (called <strong>Apps &amp; Connectors</strong> in some versions).</li>
           <li>
-            If you don&apos;t see a <strong>Create</strong> button, open <strong>Advanced settings</strong> and turn on{' '}
-            <strong>Developer mode</strong>. In business workspaces an admin may need to allow it first.
+            In ChatGPT on the web, open <Ext href="https://chatgpt.com/plugins">Plugins</Ext>, click the <strong>+</strong> button, then{' '}
+            <strong>Add custom MCP server</strong>.
           </li>
-          <li>Click <strong>Create</strong>. Enter the name <Code>Newsworthy</Code> and the MCP server URL <Code>{endpoint}</Code>.</li>
-          <li>Set authentication to <strong>OAuth</strong>, confirm you trust the app, and click <strong>Create</strong>.</li>
+          <li>Enter the name <Code>Newsworthy</Code> (and a description if you like).</li>
+          <li>Under <strong>Connection</strong>, enter the MCP server URL <Code>{endpoint}</Code>, and choose <strong>OAuth</strong> as the authentication.</li>
+          <li>Review the warning, tick <strong>I understand and want to continue</strong>, then click <strong>Create as a plugin</strong>.</li>
           <li>Sign in to Newsworthy when ChatGPT asks, choose permissions and click <strong>Allow</strong>.</li>
-          <li>In a new chat, click <strong>+</strong> and turn on Newsworthy (under <strong>More</strong> or <strong>Developer mode</strong>), then ask: <em>&quot;List my Newsworthy brands.&quot;</em></li>
+          <li>Start a new chat, type <strong>@</strong> and pick Newsworthy, then ask: <em>&quot;List my Newsworthy brands.&quot;</em> Mention it with @ again in follow-up messages.</li>
         </Steps>
         <p>
-          ChatGPT asks you to confirm before it runs tools that change things. See OpenAI&apos;s{' '}
-          <Ext href="https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta">developer mode guide</Ext>{' '}
-          if the menus look different.
+          In Business workspaces only admins and owners can create plugins for custom MCP servers; on Enterprise and Edu, admins can let
+          others create them with the <strong>Create plugins with MCPs</strong> permission. Developer mode isn&apos;t needed. ChatGPT asks
+          you to confirm before running tools that change things. See OpenAI&apos;s{' '}
+          <Ext href="https://help.openai.com/en/articles/12584461-developer-mode-apps-and-full-mcp-connectors-in-chatgpt-beta">guide to custom MCP servers</Ext>.
         </p>
       </Section>
 

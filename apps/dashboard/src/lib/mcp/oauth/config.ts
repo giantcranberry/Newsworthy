@@ -64,6 +64,8 @@ export function authorizationServerMetadata() {
     revocation_endpoint_auth_methods_supported: ['none', 'client_secret_basic', 'client_secret_post'],
     code_challenge_methods_supported: ['S256'],
     client_id_metadata_document_supported: true,
+    // Every authorization response (codes and errors) carries iss (RFC 9207).
+    authorization_response_iss_parameter_supported: true,
     service_documentation: `${issuer()}/settings/mcp`,
   }
 }
