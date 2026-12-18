@@ -52,11 +52,20 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const values = body.enabled
     ? { enabled: true, enabledAt: now, enabledBy: gate.adminId, updatedAt: now }
     : { enabled: false, enabledAt: null, enabledBy: null, updatedAt: now }
-  await db
-    .insert(mcpAccountAccess)
-    .values({ userId, ...values })
-    .onConflictDoUpdate({ target: mcpAccountAccess.userId, set: values })
+  // MCP only works for agency accounts, so enabling it also turns Agency
+  // Features on. Disabling MCP leaves Agency Features as they are.
+  const turnOnAgency = body.enabled && !target.isAgency
+  await db.transaction(async (tx) => {
+    await tx
+      .insert(mcpAccountAccess)
+      .values({ userId, ...values })
+      .onConflictDoUpdate({ target: mcpAccountAccess.userId, set: values })
+    if (turnOnAgency) await tx.update(users).set({ isAgency: true }).where(eq(users.id, userId))
+  })
 
-  console.info(`[MCP] admin ${gate.adminId} ${body.enabled ? 'enabled' : 'disabled'} MCP for user ${userId}`)
-  return NextResponse.json({ success: true, enabled: body.enabled, isAgency: target.isAgency })
+  console.info(
+    `[MCP] admin ${gate.adminId} ${body.enabled ? 'enabled' : 'disabled'} MCP for user ${userId}` +
+      (turnOnAgency ? ' and turned on Agency Features' : ''),
+  )
+  return NextResponse.json({ success: true, enabled: body.enabled, isAgency: target.isAgency || turnOnAgency })
 }

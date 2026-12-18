@@ -74,7 +74,8 @@ export function McpAccessCard({
       <CardContent className="text-sm space-y-3">
         <p className="text-gray-500 dark:text-gray-400">
           Lets this agency account manage brands and submit press releases to the editorial queue through the MCP API,
-          skipping stakeholder approval. Requires both this switch and Agency Features on the account.
+          skipping stakeholder approval. Requires both this switch and Agency Features on the account; enabling MCP
+          turns Agency Features on if they are off.
         </p>
 
         <p>
@@ -90,7 +91,8 @@ export function McpAccessCard({
         {mcpEnabled && !isAgency && (
           <p className="flex items-start gap-2 text-amber-700 dark:text-amber-400 text-xs">
             <AlertCircle className="h-4 w-4 shrink-0" />
-            The user has not turned on Agency Features, so MCP calls are refused until they do.
+            Agency Features are off for this account, so MCP calls are refused. Turn them back on in the user&apos;s profile, or
+            disable and re-enable MCP here.
           </p>
         )}
 
