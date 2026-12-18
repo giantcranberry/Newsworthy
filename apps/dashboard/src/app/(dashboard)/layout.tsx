@@ -2,8 +2,9 @@ import { redirect } from 'next/navigation'
 import Script from 'next/script'
 import { auth, getEffectiveSession } from '@/lib/auth'
 import { db } from '@/db'
-import { company, companyMembers } from '@/db/schema'
+import { company, companyMembers, mcpAccountAccess, users } from '@/db/schema'
 import { eq, and } from 'drizzle-orm'
+import { accountGateError } from '@/lib/mcp/auth'
 import { DashboardShell } from './dashboard-shell'
 
 const GOOGLE_ADS_ID = 'AW-18056538801'
@@ -26,6 +27,17 @@ async function canUserCreateContent(userId: number): Promise<boolean> {
   return memberships.some((m) => m.role !== 'client')
 }
 
+/** MCP is on when the account passes the same gate the MCP endpoint enforces. */
+async function isMcpEnabled(userId: number): Promise<boolean> {
+  const [user] = await db
+    .select({ isAgency: users.isAgency, mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
+    .from(users)
+    .leftJoin(mcpAccountAccess, eq(mcpAccountAccess.userId, users.id))
+    .where(eq(users.id, userId))
+    .limit(1)
+  return !!user && accountGateError(user) === null
+}
+
 export default async function DashboardLayout({
   children,
 }: {
@@ -39,7 +51,9 @@ export default async function DashboardLayout({
 
   const effectiveSession = await getEffectiveSession()
   const userId = parseInt(effectiveSession?.user?.id || '0')
-  const canCreate = userId > 0 ? await canUserCreateContent(userId) : true
+  const [canCreate, mcpEnabled] = userId > 0
+    ? await Promise.all([canUserCreateContent(userId), isMcpEnabled(userId)])
+    : [true, false]
 
   return (
     <>
@@ -59,7 +73,7 @@ export default async function DashboardLayout({
           `,
         }}
       />
-      <DashboardShell canCreateContent={canCreate}>{children}</DashboardShell>
+      <DashboardShell canCreateContent={canCreate} mcpEnabled={mcpEnabled}>{children}</DashboardShell>
     </>
   )
 }

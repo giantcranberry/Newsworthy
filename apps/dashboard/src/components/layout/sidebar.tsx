@@ -16,6 +16,8 @@ interface NavChild {
   icon: string
   iconClassName?: string
   requiresCreate?: boolean
+  /** Only shown when MCP access is turned on for the account. */
+  requiresMcp?: boolean
   matchPaths?: string[]
   dividerBefore?: boolean
   dividerAfter?: boolean
@@ -93,6 +95,7 @@ const navSections: NavSection[] = [
           { title: 'All Brands', href: '/company', icon: 'fa-light fa-flag' },
           { title: 'Add Brand', href: '/company/add', icon: 'fa-light fa-flag', requiresCreate: true },
           { title: 'AI A2A Keys', href: '/settings/api-keys', icon: 'fa-light fa-key' },
+          { title: 'Manage MCP', href: '/settings/mcp', icon: 'fa-light fa-plug', requiresMcp: true },
         ],
       },
       {
@@ -233,10 +236,12 @@ function FaIcon({ icon, className }: { icon: string; className?: string }) {
 
 export function Sidebar({
   canCreateContent = true,
+  mcpEnabled = false,
   collapsed = false,
   onToggleCollapse,
 }: {
   canCreateContent?: boolean
+  mcpEnabled?: boolean
   collapsed?: boolean
   onToggleCollapse?: () => void
 }) {
@@ -546,7 +551,7 @@ export function Sidebar({
 
                     if (collapsed) {
                       // In collapsed mode, show group icon linking to first child
-                      const firstChild = item.children.find((c) => !c.requiresCreate || canCreateContent)
+                      const firstChild = item.children.find((c) => (!c.requiresCreate || canCreateContent) && (!c.requiresMcp || mcpEnabled))
                       const targetHref = firstChild?.href || item.href
                       return (
                         <Tooltip key={groupKey}>
@@ -612,7 +617,7 @@ export function Sidebar({
                           )}
                         >
                           <div className={cn('ml-4 pl-3 border-l mt-1 space-y-1', isRoleRestricted(item.roles) ? 'border-purple-200 dark:border-purple-800' : 'border-slate-200 dark:border-gray-700')}>
-                            {item.children.filter((child) => !child.requiresCreate || canCreateContent).map((child) => {
+                            {item.children.filter((child) => (!child.requiresCreate || canCreateContent) && (!child.requiresMcp || mcpEnabled)).map((child) => {
                               return (
                                 <div key={child.href}>
                                   {child.dividerBefore && (

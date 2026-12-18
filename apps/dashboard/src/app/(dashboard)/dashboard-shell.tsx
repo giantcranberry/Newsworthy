@@ -15,7 +15,15 @@ const COLLAPSE_KEY = 'sidebar-collapsed'
 const COLLAPSE_HINT_KEY = 'sidebar-collapse-hint-seen'
 const AUTO_COLLAPSE_ROUTES = ['/pr/create', '/pr/']
 
-export function DashboardShell({ children, canCreateContent = true }: { children: React.ReactNode; canCreateContent?: boolean }) {
+export function DashboardShell({
+  children,
+  canCreateContent = true,
+  mcpEnabled = false,
+}: {
+  children: React.ReactNode
+  canCreateContent?: boolean
+  mcpEnabled?: boolean
+}) {
   const pathname = usePathname()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [collapsed, setCollapsed] = useState(false)
@@ -86,7 +94,7 @@ export function DashboardShell({ children, canCreateContent = true }: { children
             <VisuallyHidden>
               <SheetTitle>Navigation</SheetTitle>
             </VisuallyHidden>
-            <Sidebar canCreateContent={canCreateContent} />
+            <Sidebar canCreateContent={canCreateContent} mcpEnabled={mcpEnabled} />
           </SheetContent>
         </Sheet>
 
@@ -98,6 +106,7 @@ export function DashboardShell({ children, canCreateContent = true }: { children
           <div className="sticky top-0 h-screen">
             <Sidebar
               canCreateContent={canCreateContent}
+              mcpEnabled={mcpEnabled}
               collapsed={effectiveCollapsed}
               onToggleCollapse={toggleCollapse}
             />
