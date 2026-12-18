@@ -12,6 +12,8 @@ import { Card, CardContent } from '@/components/ui/card'
 import { McpKeysClient } from './mcp-keys-client'
 import { McpDocs } from './mcp-docs'
 import { ConnectedApps } from './connected-apps'
+import { RequestAccess } from './request-access'
+import { MCP_REQUEST_NOTE_MAX, mcpRequestState } from '@/lib/mcp/access-requests'
 
 export default async function McpAccessPage() {
   // Effective session: when impersonating, this is the impersonated user's
@@ -21,13 +23,23 @@ export default async function McpAccessPage() {
   const userId = parseInt(session.user.id)
 
   const [user] = await db
-    .select({ isAgency: users.isAgency, mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
+    .select({
+      isAgency: users.isAgency,
+      mcpEnabled: mcpAccountAccess.enabled,
+      isDeleted: users.isDeleted,
+      requestedAt: mcpAccountAccess.requestedAt,
+      declinedAt: mcpAccountAccess.declinedAt,
+    })
     .from(users)
     .leftJoin(mcpAccountAccess, eq(mcpAccountAccess.userId, users.id))
     .where(eq(users.id, userId))
     .limit(1)
 
   const blocked = user ? accountGateError(user) : 'Account not found.'
+  // Not enabled yet: offer the request form instead of a dead end.
+  const requestState = user && !user.isDeleted && !user.mcpEnabled
+    ? mcpRequestState({ enabled: false, requestedAt: user.requestedAt, declinedAt: user.declinedAt })
+    : null
   const endpoint = `${getAppBaseUrl()}/api/mcp`
 
   return (
@@ -35,13 +47,19 @@ export default async function McpAccessPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">MCP Access</h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">
-          Connect an AI assistant (Claude, ChatGPT, Cursor, your own agent) over the Model Context Protocol to maintain brand profiles,
+          Connect an AI assistant (ChatGPT, Claude, Grok, Cursor, your own agent) over the Model Context Protocol to maintain brand profiles,
           upload images and Share Lists, and submit press releases straight to the Newsworthy editorial queue.{' '}
           <a href="#overview" className="text-blue-600 dark:text-blue-400 hover:underline">Read the documentation</a>.
         </p>
       </div>
 
-      {blocked ? (
+      {requestState && requestState !== 'enabled' ? (
+        <RequestAccess
+          initialState={requestState}
+          initialRequestedAt={user?.requestedAt ? user.requestedAt.toISOString() : null}
+          noteMax={MCP_REQUEST_NOTE_MAX}
+        />
+      ) : blocked ? (
         <Card>
           <CardContent className="py-8 text-center text-gray-600 dark:text-gray-400 space-y-2">
             <p>{blocked}</p>

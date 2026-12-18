@@ -15,6 +15,7 @@ import { DeleteUserButton } from './delete-user-button'
 import { UserInvoicesCard } from './user-invoices-card'
 import { LifetimeSpendDetailsRow, LifetimeSpendProvider } from './lifetime-spend'
 import { McpAccessCard } from './mcp-access-card'
+import { mcpRequestState, type McpRequestState } from '@/lib/mcp/access-requests'
 
 async function getUserData(userId: number) {
   const user = await db.query.users.findFirst({
@@ -135,7 +136,7 @@ async function getUserData(userId: number) {
 
   // MCP access: who enabled it, live key count, and the last few tool calls.
   // Tolerates the MCP tables not existing yet (migration not run).
-  let mcp = { enabled: false, enabledAt: null as string | null, enabledByEmail: null as string | null, activeKeyCount: 0, recent: [] as { id: number; tool: string; ok: boolean; detail: string | null; createdAt: string }[] }
+  let mcp = { enabled: false, requestState: 'none' as McpRequestState, requestedAt: null as string | null, requestNote: null as string | null, declinedAt: null as string | null, enabledAt: null as string | null, enabledByEmail: null as string | null, activeKeyCount: 0, recent: [] as { id: number; tool: string; ok: boolean; detail: string | null; createdAt: string }[] }
   try {
     const [access] = await db.select().from(mcpAccountAccess).where(eq(mcpAccountAccess.userId, userId)).limit(1)
     const [enabledBy] = access?.enabledBy
@@ -153,6 +154,10 @@ async function getUserData(userId: number) {
       .limit(10)
     mcp = {
       enabled: !!access?.enabled,
+      requestState: mcpRequestState(access),
+      requestedAt: access?.requestedAt ? access.requestedAt.toISOString() : null,
+      requestNote: access?.requestNote ?? null,
+      declinedAt: access?.declinedAt ? access.declinedAt.toISOString() : null,
       enabledAt: access?.enabledAt ? access.enabledAt.toISOString() : null,
       enabledByEmail: enabledBy?.email ?? null,
       activeKeyCount: activeMcpKeys.length,
@@ -356,6 +361,10 @@ export default async function UserDetailPage({
               userId={user.id}
               isAgency={user.isAgency}
               mcpEnabled={mcp.enabled}
+              requestState={mcp.requestState}
+              requestedAt={mcp.requestedAt}
+              requestNote={mcp.requestNote}
+              declinedAt={mcp.declinedAt}
               enabledAt={mcp.enabledAt}
               enabledByEmail={mcp.enabledByEmail}
               activeKeyCount={mcp.activeKeyCount}

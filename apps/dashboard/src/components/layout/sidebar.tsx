@@ -18,6 +18,8 @@ interface NavChild {
   requiresCreate?: boolean
   /** Only shown when MCP access is turned on for the account. */
   requiresMcp?: boolean
+  /** Only shown while MCP access is NOT turned on for the account. */
+  hideWhenMcp?: boolean
   matchPaths?: string[]
   dividerBefore?: boolean
   dividerAfter?: boolean
@@ -95,7 +97,15 @@ const navSections: NavSection[] = [
           { title: 'All Brands', href: '/company', icon: 'fa-light fa-flag' },
           { title: 'Add Brand', href: '/company/add', icon: 'fa-light fa-flag', requiresCreate: true },
           { title: 'AI A2A Keys', href: '/settings/api-keys', icon: 'fa-light fa-key' },
+        ],
+      },
+      {
+        title: 'AI Tools',
+        href: '/settings/mcp',
+        icon: 'fa-light fa-sparkles',
+        children: [
           { title: 'Manage MCP', href: '/settings/mcp', icon: 'fa-light fa-plug', requiresMcp: true },
+          { title: 'Request MCP Access', href: '/settings/mcp#request-access', icon: 'fa-light fa-paper-plane', hideWhenMcp: true, matchPaths: ['/settings/mcp'] },
         ],
       },
       {
@@ -551,7 +561,7 @@ export function Sidebar({
 
                     if (collapsed) {
                       // In collapsed mode, show group icon linking to first child
-                      const firstChild = item.children.find((c) => (!c.requiresCreate || canCreateContent) && (!c.requiresMcp || mcpEnabled))
+                      const firstChild = item.children.find((c) => (!c.requiresCreate || canCreateContent) && (!c.requiresMcp || mcpEnabled) && (!c.hideWhenMcp || !mcpEnabled))
                       const targetHref = firstChild?.href || item.href
                       return (
                         <Tooltip key={groupKey}>
@@ -617,7 +627,7 @@ export function Sidebar({
                           )}
                         >
                           <div className={cn('ml-4 pl-3 border-l mt-1 space-y-1', isRoleRestricted(item.roles) ? 'border-purple-200 dark:border-purple-800' : 'border-slate-200 dark:border-gray-700')}>
-                            {item.children.filter((child) => (!child.requiresCreate || canCreateContent) && (!child.requiresMcp || mcpEnabled)).map((child) => {
+                            {item.children.filter((child) => (!child.requiresCreate || canCreateContent) && (!child.requiresMcp || mcpEnabled) && (!child.hideWhenMcp || !mcpEnabled)).map((child) => {
                               return (
                                 <div key={child.href}>
                                   {child.dividerBefore && (

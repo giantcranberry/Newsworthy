@@ -21,6 +21,10 @@ export const mcpAccountAccess = pgTable('mcp_account_access', {
   enabledAt: timestamp('enabled_at'),
   enabledBy: integer('enabled_by'),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  // Access requests from the dashboard (AI Tools → Request MCP Access).
+  requestedAt: timestamp('requested_at'),
+  requestNote: text('request_note'),
+  declinedAt: timestamp('declined_at'),
 })
 
 // MCP clients that connect with OAuth instead of an API key: registered

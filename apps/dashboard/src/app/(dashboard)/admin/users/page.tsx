@@ -1,6 +1,6 @@
 import { auth } from '@/lib/auth'
 import { db } from '@/db'
-import { users, userProfiles, company, releases, adminUserFavorites } from '@/db/schema'
+import { users, userProfiles, company, releases, adminUserFavorites, mcpAccountAccess } from '@/db/schema'
 import { desc, ilike, eq, and, sql, inArray, gte, lt, or, isNull } from 'drizzle-orm'
 import { redirect } from 'next/navigation'
 import Link from 'next/link'
@@ -15,7 +15,19 @@ import { CopyEmailButton } from './copy-email-button'
 import { FavoriteUserButton } from './favorite-user-button'
 import { cn } from '@/lib/utils'
 
-type FilterType = 'all' | 'pending' | 'verified'
+type FilterType = 'all' | 'pending' | 'verified' | 'mcp'
+
+// Users with a pending MCP access request (asked, not enabled, not declined since).
+const pendingMcpRequestUserIds = db
+  .select({ userId: mcpAccountAccess.userId })
+  .from(mcpAccountAccess)
+  .where(
+    and(
+      eq(mcpAccountAccess.enabled, false),
+      sql`${mcpAccountAccess.requestedAt} IS NOT NULL`,
+      or(isNull(mcpAccountAccess.declinedAt), sql`${mcpAccountAccess.requestedAt} > ${mcpAccountAccess.declinedAt}`),
+    ),
+  )
 
 /** Cutover for comparing conversion before/after the product change. */
 const CONVERSION_CUTOFF = new Date('2026-08-04T00:00:00')
@@ -147,6 +159,8 @@ async function getUsers(searchQuery?: string, filter?: FilterType, brandQuery?: 
     conditions.push(eq(users.emailVerified, false))
   } else if (filter === 'verified') {
     conditions.push(eq(users.emailVerified, true))
+  } else if (filter === 'mcp') {
+    conditions.push(inArray(users.id, pendingMcpRequestUserIds))
   }
 
   return db
@@ -180,7 +194,7 @@ async function getCounts(searchQuery?: string, brandQuery?: string) {
   if (brandQuery) {
     const userIds = await getUserIdsByBrand(brandQuery)
     if (userIds.length === 0) {
-      return { all: 0, verified: 0, pending: 0 }
+      return { all: 0, verified: 0, pending: 0, mcp: 0 }
     }
     baseConditions.push(inArray(users.id, userIds))
   }
@@ -210,10 +224,20 @@ async function getCounts(searchQuery?: string, brandQuery?: string) {
         : eq(users.emailVerified, false)
     )
 
+  const [mcpResult] = await db
+    .select({ count: sql<number>`count(*)`.mapWith(Number) })
+    .from(users)
+    .where(
+      baseCondition
+        ? and(baseCondition, inArray(users.id, pendingMcpRequestUserIds))
+        : inArray(users.id, pendingMcpRequestUserIds)
+    )
+
   return {
     all: allResult.count,
     verified: verifiedResult.count,
     pending: pendingResult.count,
+    mcp: mcpResult.count,
   }
 }
 
@@ -233,7 +257,7 @@ export default async function AdminUsersPage({
   }
 
   const { q: searchQuery, filter: rawFilter, brand: brandQuery } = await searchParams
-  const filter: FilterType = rawFilter === 'pending' || rawFilter === 'verified' ? rawFilter : 'all'
+  const filter: FilterType = rawFilter === 'pending' || rawFilter === 'verified' || rawFilter === 'mcp' ? rawFilter : 'all'
   const adminUserId = session?.user?.id ? Number(session.user.id) : NaN
   const allUsers = await getUsers(searchQuery, filter, brandQuery)
   const [counts, releaseCounts, conversion, favoriteIds] = await Promise.all([
@@ -325,6 +349,15 @@ export default async function AdminUsersPage({
           )}
         >
           Verified ({counts.verified})
+        </Link>
+        <Link
+          href={`/admin/users?${new URLSearchParams({ ...(searchQuery ? { q: searchQuery } : {}), ...(brandQuery ? { brand: brandQuery } : {}), filter: 'mcp' }).toString()}`}
+          className={cn(
+            'inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium cursor-pointer transition-colors',
+            filter === 'mcp' ? 'bg-amber-100 dark:bg-amber-900/30 text-amber-800 dark:text-amber-400' : 'text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-800 dark:bg-gray-800'
+          )}
+        >
+          MCP requests ({counts.mcp})
         </Link>
       </div>
 

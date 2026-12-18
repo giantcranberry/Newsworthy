@@ -488,11 +488,11 @@ export function ProfileForm({ email, hasPassword, avatar: initialAvatar, gravata
                 <div>
                   <p className="font-medium text-amber-900">MCP Access &amp; API Keys</p>
                   <p className="text-sm text-amber-700 dark:text-amber-400">
-                    {!initialIsAgency
-                      ? 'Requires Agency Features (save your profile after turning them on).'
-                      : mcpEnabled
-                        ? 'Create keys to connect Claude, ChatGPT, Cursor or your own agent.'
-                        : 'Not yet enabled for this account. Contact Newsworthy to turn it on.'}
+                    {!mcpEnabled
+                      ? 'Not yet enabled for this account. Request access to connect ChatGPT, Claude, Grok and other AI tools.'
+                      : !initialIsAgency
+                        ? 'Requires Agency Features (save your profile after turning them on).'
+                        : 'Connect ChatGPT, Claude, Grok, Cursor or your own agent.'}
                   </p>
                 </div>
               </div>

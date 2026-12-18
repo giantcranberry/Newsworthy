@@ -442,12 +442,15 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         <p>All three are required, and all are re-checked on every request:</p>
         <ol className="list-decimal pl-5 space-y-1">
           <li>
-            <strong>Agency Features</strong> are on for your account. Turn them on in{' '}
-            <a href="/profile" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>.
+            <strong>MCP access is enabled</strong> for your account by the Newsworthy team. Ask for it with{' '}
+            <strong>AI Tools → Request MCP Access</strong> in the side menu (the form at the top of this page); we&apos;ll email you when
+            it&apos;s on.
           </li>
           <li>
-            <strong>MCP access is enabled</strong> for your account by a Newsworthy administrator. If this page says it is not enabled,
-            contact your Newsworthy representative.
+            <strong>Agency Features</strong> are on for your account. They&apos;re turned on automatically when MCP access is approved;
+            if you later turn them off in{' '}
+            <a href="/profile" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>, MCP stops working until you turn
+            them back on.
           </li>
           <li>
             <strong>A way in:</strong> sign in from a chat app (ChatGPT, Claude, Grok), or an active MCP key created on this page.

@@ -19,6 +19,10 @@ interface McpAccessCardProps {
   userId: number
   isAgency: boolean
   mcpEnabled: boolean
+  requestState: 'enabled' | 'pending' | 'declined' | 'none'
+  requestedAt: string | null
+  requestNote: string | null
+  declinedAt: string | null
   enabledAt: string | null
   enabledByEmail: string | null
   activeKeyCount: number
@@ -29,16 +33,20 @@ export function McpAccessCard({
   userId,
   isAgency,
   mcpEnabled,
+  requestState,
+  requestedAt,
+  requestNote,
+  declinedAt,
   enabledAt,
   enabledByEmail,
   activeKeyCount,
   recent,
 }: McpAccessCardProps) {
   const router = useRouter()
-  const [busy, setBusy] = useState<'toggle' | 'revoke' | null>(null)
+  const [busy, setBusy] = useState<'toggle' | 'revoke' | 'decline' | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  async function patch(payload: Record<string, unknown>, kind: 'toggle' | 'revoke') {
+  async function patch(payload: Record<string, unknown>, kind: 'toggle' | 'revoke' | 'decline') {
     setBusy(kind)
     setError(null)
     try {
@@ -69,6 +77,9 @@ export function McpAccessCard({
           <PlugZap className="h-4 w-4" />
           MCP Access
           <Badge variant={live ? 'default' : 'secondary'}>{live ? 'Active' : mcpEnabled ? 'Enabled, not agency' : 'Off'}</Badge>
+          {requestState === 'pending' && (
+            <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 hover:bg-amber-100">Access requested</Badge>
+          )}
         </CardTitle>
       </CardHeader>
       <CardContent className="text-sm space-y-3">
@@ -77,6 +88,20 @@ export function McpAccessCard({
           skipping stakeholder approval. Requires both this switch and Agency Features on the account; enabling MCP
           turns Agency Features on if they are off.
         </p>
+
+        {requestState === 'pending' && (
+          <div className="rounded-md border border-amber-200 dark:border-amber-900 bg-amber-50 dark:bg-amber-950/30 p-3 space-y-1">
+            <p className="font-medium text-amber-900 dark:text-amber-300">
+              Requested access{requestedAt ? ` on ${new Date(requestedAt).toLocaleString()}` : ''}
+            </p>
+            <p className="text-amber-800 dark:text-amber-400 whitespace-pre-wrap break-words">
+              {requestNote || 'No note left.'}
+            </p>
+          </div>
+        )}
+        {requestState === 'declined' && declinedAt && (
+          <p className="text-xs text-gray-500 dark:text-gray-400">Last request declined {new Date(declinedAt).toLocaleString()}.</p>
+        )}
 
         <p>
           <span className="text-gray-500 dark:text-gray-400">Agency features:</span>{' '}
@@ -104,8 +129,21 @@ export function McpAccessCard({
             onClick={() => patch({ enabled: !mcpEnabled }, 'toggle')}
           >
             {busy === 'toggle' && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-            {mcpEnabled ? 'Disable MCP' : 'Enable MCP'}
+            {mcpEnabled ? 'Disable MCP' : requestState === 'pending' ? 'Approve and enable MCP' : 'Enable MCP'}
           </Button>
+          {requestState === 'pending' && (
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={busy !== null}
+              onClick={() => {
+                if (confirm('Decline this MCP access request? The user can ask again after a day.')) patch({ declineRequest: true }, 'decline')
+              }}
+            >
+              {busy === 'decline' && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+              Decline request
+            </Button>
+          )}
           {activeKeyCount > 0 && (
             <Button
               size="sm"
