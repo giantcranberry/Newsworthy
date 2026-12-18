@@ -21,7 +21,8 @@ describe('api keys', () => {
     expect(extractMcpKey(req(`Bearer ${key}`))).toBe(key)
     expect(extractMcpKey(req(`bearer ${key}`))).toBe(key)
     expect(extractMcpKey(req())).toBeNull()
-    expect(extractMcpKey(req(key))).toBeNull()
+    expect(extractMcpKey(req(key))).toBe(key) // bare key, as some hosted clients send it
+    expect(extractMcpKey(req(`Basic ${key}`))).toBeNull()
     expect(extractMcpKey(req('Bearer nw_a2a_' + 'a'.repeat(32)))).toBeNull() // A2A keys don't work here
     expect(extractMcpKey(req('Bearer nw_mcp_short'))).toBeNull()
   })

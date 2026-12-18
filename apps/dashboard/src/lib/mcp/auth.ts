@@ -45,13 +45,19 @@ function safeEqualHex(a: string, b: string): boolean {
   return ab.length === bb.length && ab.length > 0 && timingSafeEqual(ab, bb)
 }
 
-/** Pull "Bearer nw_mcp_..." out of the Authorization header. */
+/**
+ * Pull the key out of the Authorization header: "Bearer nw_mcp_..." or the bare
+ * "nw_mcp_..." (some hosted clients, e.g. the OpenAI and xAI APIs, take a token
+ * field and don't document whether they add the "Bearer " prefix).
+ */
 export function extractMcpKey(request: Request): string | null {
   const header = request.headers.get('authorization')
   if (!header) return null
   const parts = header.trim().split(/\s+/)
-  if (parts.length !== 2 || parts[0].toLowerCase() !== 'bearer') return null
-  const key = parts[1]
+  let key: string
+  if (parts.length === 2 && parts[0].toLowerCase() === 'bearer') key = parts[1]
+  else if (parts.length === 1) key = parts[0]
+  else return null
   if (!key.startsWith(MCP_KEY_PREFIX) || key.length < 24 || key.length > 128) return null
   return key
 }

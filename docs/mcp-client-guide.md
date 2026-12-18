@@ -58,7 +58,37 @@ The server address is:
 https://app.newsworthyai.com/api/mcp
 ```
 
-Every request must include your key in the `Authorization` header as `Bearer nw_mcp_...`.
+Every request must include your key in the `Authorization` header as `Bearer nw_mcp_...` (the bare key is also accepted).
+
+### Claude (claude.ai chat, desktop app and mobile)
+
+Add Newsworthy as a custom connector (Free, Pro, Max, Ultra, Team and Enterprise plans; Free allows one):
+
+1. Individual plans: open Connectors (`claude.ai/customize/connectors`), click **Add**, then **Add custom connector**. Team and Enterprise: an Owner opens **Organization settings → Connectors**, clicks **Add** and picks the custom (Web) option.
+2. Enter a name and the server URL `https://app.newsworthyai.com/api/mcp`.
+3. Choose **No sign-in** as the sign-in method.
+4. Under **Request headers**, add `authorization` with the value `Bearer nw_mcp_YOUR_KEY` (or choose **Send as: Authorization: Bearer** and enter just the key).
+5. Click **Continue**, then **Add**.
+
+On Team and Enterprise plans the header is shared by the whole organization, so use a dedicated, limited key. Sign-in settings can't be edited later: to rotate the key, remove the connector and add it again.
+
+### ChatGPT
+
+The ChatGPT app's custom connectors only support OAuth sign-in or no authentication, so they can't send a Newsworthy key. Use the OpenAI Responses API instead, passing the key in the MCP tool's `authorization` field on every request:
+
+```json
+{
+  "type": "mcp",
+  "server_label": "newsworthy",
+  "server_url": "https://app.newsworthyai.com/api/mcp",
+  "authorization": "nw_mcp_YOUR_KEY",
+  "require_approval": "always"
+}
+```
+
+### Grok
+
+Use the xAI API (`https://api.grok.com/v1/responses`) remote MCP tool with the same `server_url` and your key in `authorization`. The Grok app's connectors (grok.com/connectors) can only be used if they let you enter an API key or header rather than asking you to sign in.
 
 ### Claude Code
 

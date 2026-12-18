@@ -212,6 +212,33 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
     null,
     2,
   )
+  const openaiExample = `curl https://api.openai.com/v1/responses \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer $OPENAI_API_KEY" \\
+  -d '{
+    "model": "YOUR_OPENAI_MODEL",
+    "tools": [{
+      "type": "mcp",
+      "server_label": "newsworthy",
+      "server_url": "${endpoint}",
+      "authorization": "nw_mcp_YOUR_KEY",
+      "require_approval": "always"
+    }],
+    "input": "List my Newsworthy brands."
+  }'`
+  const xaiExample = `curl https://api.grok.com/v1/responses \\
+  -H "Content-Type: application/json" \\
+  -H "Authorization: Bearer $XAI_API_KEY" \\
+  -d '{
+    "model": "YOUR_GROK_MODEL",
+    "tools": [{
+      "type": "mcp",
+      "server_label": "newsworthy",
+      "server_url": "${endpoint}",
+      "authorization": "nw_mcp_YOUR_KEY"
+    }],
+    "input": [{"role": "user", "content": "List my Newsworthy brands."}]
+  }'`
   const curlTest = `curl -s ${endpoint} \\
   -H "Authorization: Bearer nw_mcp_YOUR_KEY" \\
   -H "Content-Type: application/json" \\
@@ -307,7 +334,74 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
       </Section>
 
       <Section id="connect" title="Connecting a client" description={`Remote MCP server, Streamable HTTP transport, at ${endpoint}`}>
-        <p>Every request must send your key in the header <Code>Authorization: Bearer nw_mcp_YOUR_KEY</Code>.</p>
+        <p>
+          Every request must send your key in the <Code>Authorization</Code> header, as <Code>Bearer nw_mcp_YOUR_KEY</Code> (the bare key
+          is also accepted).
+        </p>
+
+        <p className="font-medium text-gray-900 dark:text-gray-100">Claude (claude.ai chat, the Claude desktop app and mobile)</p>
+        <p>
+          Add Newsworthy as a custom connector. Claude sends your key with every request as a fixed request header. Custom connectors are
+          available on Free, Pro, Max, Ultra, Team and Enterprise plans (Free allows one).
+        </p>
+        <ol className="list-decimal pl-5 space-y-1">
+          <li>
+            <strong>Individual plans:</strong> open 
+            <a href="https://claude.ai/customize/connectors" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">Connectors</a>, click <strong>Add</strong>, then 
+            <strong>Add custom connector</strong>. <strong>Team and Enterprise:</strong> an Owner opens 
+            <strong>Organization settings → Connectors</strong>, clicks <strong>Add</strong> and picks the custom (Web) option.
+          </li>
+          <li>Enter a name (for example <Code>Newsworthy</Code>) and the server URL <Code>{endpoint}</Code>.</li>
+          <li>Choose <strong>No sign-in</strong> as the sign-in method (Newsworthy uses an API key, not OAuth).</li>
+          <li>
+            Under <strong>Request headers</strong>, add the header <Code>authorization</Code> with the value 
+            <Code>Bearer nw_mcp_YOUR_KEY</Code>. If a <strong>Send as</strong> menu is shown, choose 
+            <strong>Authorization: Bearer</strong> and enter just the key.
+          </li>
+          <li>Click <strong>Continue</strong>, then <strong>Add</strong>. Then turn the connector on for your chats.</li>
+        </ol>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>
+            On Team and Enterprise plans the header is shared by everyone in the organization, so all of them act through that one key. Use
+            a dedicated key limited to the brands and permissions the whole team should have, and leave out <Code>releases:submit</Code> 
+            unless everyone may submit.
+          </li>
+          <li>
+            Connector sign-in settings can&apos;t be edited after the connector is added. To change or rotate the key, remove the connector
+            and add it again.
+          </li>
+          <li>
+            If you don&apos;t see <strong>Request headers</strong>, use the Claude desktop app with the <Code>mcp-remote</Code> setup
+            below instead. See 
+            <a href="https://claude.com/docs/connectors/custom/remote-mcp" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">Claude&apos;s connector guide</a> for details.
+          </li>
+        </ul>
+
+        <p className="font-medium text-gray-900 dark:text-gray-100">ChatGPT</p>
+        <p>
+          The ChatGPT app&apos;s custom connectors only support OAuth sign-in or no authentication; they can&apos;t send an API key. So the
+          Newsworthy MCP can&apos;t be added in the ChatGPT app itself. To use it with OpenAI models, connect through the 
+          <a href="https://developers.openai.com/api/docs/guides/tools-connectors-mcp" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">OpenAI Responses API</a> and pass your key in
+          the MCP tool&apos;s <Code>authorization</Code> field (it is not stored, so send it with every request):
+        </p>
+        <Pre>{openaiExample}</Pre>
+        <p>
+          <Code>require_approval: &quot;always&quot;</Code> makes the API stop and ask your code to approve each tool call. Set it to 
+          <Code>&quot;never&quot;</Code> only for keys without <Code>releases:submit</Code>. Use <Code>allowed_tools</Code> to limit which
+          tools the model can see.
+        </p>
+
+        <p className="font-medium text-gray-900 dark:text-gray-100">Grok</p>
+        <p>
+          Connect through the <a href="https://docs.grok.com/developers/tools/remote-mcp" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">xAI API</a> remote MCP tool, passing
+          your key in its <Code>authorization</Code> field. Use <Code>allowed_tools</Code> to limit which tools Grok can see.
+        </p>
+        <Pre>{xaiExample}</Pre>
+        <p>
+          In the Grok app, custom connectors are added at 
+          <a href="https://grok.com/connectors" className="text-blue-600 dark:text-blue-400 hover:underline" target="_blank" rel="noopener noreferrer">grok.com/connectors</a>. If it asks you to sign in rather than letting you enter an
+          API key or header, it can&apos;t use a Newsworthy key yet; use the xAI API instead.
+        </p>
 
         <p className="font-medium text-gray-900 dark:text-gray-100">Claude Code</p>
         <Pre>{claudeCode}</Pre>
@@ -319,7 +413,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         </p>
         <Pre>{remoteJson}</Pre>
 
-        <p className="font-medium text-gray-900 dark:text-gray-100">Claude Desktop and clients that only run local servers</p>
+        <p className="font-medium text-gray-900 dark:text-gray-100">Claude desktop app (without a connector) and clients that only run local servers</p>
         <p>Bridge to the remote server with <Code>mcp-remote</Code> (requires Node.js):</p>
         <Pre>{bridgeJson}</Pre>
 
@@ -492,7 +586,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           rows={[
             ['Endpoint', <Code key="e">POST {endpoint}</Code>],
             ['Transport', 'Streamable HTTP, stateless. Each POST carries one JSON-RPC 2.0 message (or a batch) and gets a plain JSON response. No SSE stream and no sessions; GET and DELETE return 405.'],
-            ['Authentication', <Code key="a">Authorization: Bearer nw_mcp_…</Code>],
+            ['Authentication', <span key="a"><Code>Authorization: Bearer nw_mcp_…</Code> (or the bare key). No OAuth.</span>],
             ['Protocol versions', SUPPORTED_PROTOCOL_VERSIONS.join(', ')],
             ['Server', `${SERVER_INFO.name} ${SERVER_INFO.version}`],
             ['Methods', <span key="m"><Code>initialize</Code>, <Code>ping</Code>, <Code>tools/list</Code>, <Code>tools/call</Code>. Notifications are accepted with HTTP 202.</span>],
