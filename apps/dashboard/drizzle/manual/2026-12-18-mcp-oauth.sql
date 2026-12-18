@@ -15,7 +15,7 @@
 -- column to mcp_api_keys; changes no data; drops nothing.
 -- Safe to re-run.
 --
--- Run with: psql <fraction connection> -f apps/dashboard/drizzle/manual/2026-12-18-mcp-oauth.sql
+-- Run against the live Supabase database (the one production uses), e.g. psql <supabase connection> -f apps/dashboard/drizzle/manual/2026-12-18-mcp-oauth.sql
 
 CREATE TABLE IF NOT EXISTS mcp_oauth_clients (
   id                         serial PRIMARY KEY,
