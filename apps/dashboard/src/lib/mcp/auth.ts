@@ -79,7 +79,7 @@ export function accountGateError(user: {
 }): string | null {
   if (user.isDeleted) return 'This account is no longer active.'
   if (!user.mcpEnabled) {
-    return 'MCP access has not been enabled for this account. Request it in the Newsworthy dashboard under AI Tools → Request MCP Access.'
+    return 'MCP access has not been enabled for this account. Request it in the Newsworthy dashboard under Advanced AI Tools → Request MCP Access.'
   }
   if (!user.isAgency) {
     return 'MCP access requires an agency account. Turn Agency Features back on in your Newsworthy profile.'

@@ -1,4 +1,4 @@
-// Requests for MCP access, made by users from AI Tools → Request MCP Access
+// Requests for MCP access, made by users from Advanced AI Tools → Request MCP Access
 // and approved (by enabling MCP) or declined by a platform admin.
 
 import { getAppBaseUrl, sendEmail } from '@/lib/email'
@@ -58,7 +58,7 @@ export async function notifyUserMcpEnabled(p: { email: string; name: string | nu
       subject: 'Your Newsworthy MCP access is on',
       html: `<p>Hi${p.name ? ` ${escapeHtml(p.name)}` : ''},</p>
 <p>MCP access is now enabled for your Newsworthy account. You can connect ChatGPT, Claude, Grok, Claude Code, Cursor and other AI tools to manage your brands and press releases.</p>
-<p><a href="${url}">Open AI Tools → Manage MCP</a> for step-by-step setup for each tool.</p>`,
+<p><a href="${url}">Open Advanced AI Tools → Manage MCP</a> for step-by-step setup for each tool.</p>`,
       text: `MCP access is now enabled for your Newsworthy account. Set up your AI tools at ${url}`,
     })
   } catch (err) {

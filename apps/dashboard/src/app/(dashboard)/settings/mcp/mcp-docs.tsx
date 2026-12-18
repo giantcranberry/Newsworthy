@@ -443,7 +443,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         <ol className="list-decimal pl-5 space-y-1">
           <li>
             <strong>MCP access is enabled</strong> for your account by the Newsworthy team. Ask for it with{' '}
-            <strong>AI Tools → Request MCP Access</strong> in the side menu (the form at the top of this page); we&apos;ll email you when
+            <strong>Advanced AI Tools → Request MCP Access</strong> in the side menu (the form at the top of this page); we&apos;ll email you when
             it&apos;s on.
           </li>
           <li>

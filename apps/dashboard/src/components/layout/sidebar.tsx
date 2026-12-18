@@ -100,7 +100,7 @@ const navSections: NavSection[] = [
         ],
       },
       {
-        title: 'AI Tools',
+        title: 'Advanced AI Tools',
         href: '/settings/mcp',
         icon: 'fa-light fa-sparkles',
         children: [

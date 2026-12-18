@@ -9,7 +9,7 @@ import { CheckCircle2, Clock, Loader2 } from 'lucide-react'
 
 type State = 'pending' | 'declined' | 'none'
 
-// AI Tools → Request MCP Access. Shown on /settings/mcp until an admin turns
+// Advanced AI Tools → Request MCP Access. Shown on /settings/mcp until an admin turns
 // MCP on for the account.
 export function RequestAccess({
   initialState,
