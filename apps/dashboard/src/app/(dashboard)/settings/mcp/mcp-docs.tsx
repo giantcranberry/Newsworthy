@@ -11,6 +11,8 @@ import { SERVER_INFO, SUPPORTED_PROTOCOL_VERSIONS, inputSchemaFor } from '@/lib/
 import { MAX_IMAGE_BYTES } from '@/lib/mcp/images'
 import { MAX_SHARE_LIST_BATCH } from '@/lib/share-list'
 import { MAX_ACTIVE_OAUTH_CONNECTIONS } from '@/lib/mcp/oauth/config'
+import { ChevronRight } from 'lucide-react'
+import { AiLogo, type AiLogoName } from './ai-logos'
 import {
   MCP_DEFAULT_EXPIRY_DAYS,
   MCP_IP_LIMIT_PER_MIN,
@@ -199,16 +201,22 @@ function ToolEntry({ tool }: { tool: McpTool }) {
 // ── page ──
 
 // Each AI tool, how it connects, and where its instructions are.
-const CLIENTS = [
-  { id: 'chatgpt', name: 'ChatGPT', how: 'Sign in' },
-  { id: 'claude', name: 'Claude (web, desktop, mobile)', how: 'Sign in' },
-  { id: 'grok', name: 'Grok', how: 'Sign in' },
-  { id: 'claude-code', name: 'Claude Code', how: 'Sign in or key' },
-  { id: 'cursor', name: 'Cursor', how: 'Sign in or key' },
-  { id: 'vscode', name: 'VS Code (GitHub Copilot)', how: 'Sign in or key' },
-  { id: 'apis', name: 'OpenAI and xAI APIs', how: 'MCP key' },
-  { id: 'other-clients', name: 'Other apps and your own agent', how: 'MCP key' },
-] as const
+const CLIENTS: { id: string; name: string; how: 'signin' | 'either' | 'key'; logos: AiLogoName[]; tint: string }[] = [
+  { id: 'chatgpt', name: 'ChatGPT', how: 'signin', logos: ['openai'], tint: 'text-gray-900 dark:text-white' },
+  { id: 'claude', name: 'Claude', how: 'signin', logos: ['claude'], tint: '' },
+  { id: 'grok', name: 'Grok', how: 'signin', logos: ['grok'], tint: 'text-gray-900 dark:text-white' },
+  { id: 'claude-code', name: 'Claude Code', how: 'either', logos: ['claudeCode'], tint: '' },
+  { id: 'cursor', name: 'Cursor', how: 'either', logos: ['cursor'], tint: 'text-gray-900 dark:text-white' },
+  { id: 'vscode', name: 'VS Code (Copilot)', how: 'either', logos: ['copilot'], tint: 'text-gray-900 dark:text-white' },
+  { id: 'apis', name: 'OpenAI and xAI APIs', how: 'key', logos: ['openai', 'xai'], tint: 'text-gray-900 dark:text-white' },
+  { id: 'other-clients', name: 'Other apps and agents', how: 'key', logos: ['mcp'], tint: 'text-gray-900 dark:text-white' },
+]
+
+const HOW: Record<(typeof CLIENTS)[number]['how'], { label: string; className: string }> = {
+  signin: { label: 'Sign in', className: 'bg-green-50 text-green-700 dark:bg-green-950/40 dark:text-green-400' },
+  either: { label: 'Sign in or key', className: 'bg-blue-50 text-blue-700 dark:bg-blue-950/40 dark:text-blue-400' },
+  key: { label: 'MCP key', className: 'bg-amber-50 text-amber-700 dark:bg-amber-950/40 dark:text-amber-400' },
+}
 
 // What people use the MCP for, an example request, and where it's explained.
 const USE_CASES = [
@@ -322,15 +330,25 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         <CardContent className="space-y-5 text-sm">
           <div>
             <p className="font-medium text-gray-900 dark:text-gray-100 mb-2">1. Connect your AI tool</p>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {CLIENTS.map((c) => (
                 <a
                   key={c.id}
                   href={`#${c.id}`}
-                  className="block rounded-lg border border-gray-200 dark:border-gray-800 p-3 hover:border-blue-400 hover:bg-blue-50 dark:hover:bg-blue-950/30 transition-colors"
+                  className="group flex items-center gap-3 rounded-lg border border-blue-300 dark:border-blue-800 bg-white dark:bg-gray-900 px-3 py-2.5 shadow-sm transition-all hover:-translate-y-0.5 hover:border-blue-500 hover:shadow-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500"
                 >
-                  <span className="block font-medium text-gray-900 dark:text-gray-100">{c.name}</span>
-                  <span className="block text-xs text-gray-500 dark:text-gray-400">{c.how}</span>
+                  <span className={`flex shrink-0 items-center gap-1 ${c.tint}`}>
+                    {c.logos.map((l) => (
+                      <AiLogo key={l} name={l} className={c.logos.length > 1 ? 'h-5 w-5' : 'h-7 w-7'} />
+                    ))}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium text-gray-900 dark:text-gray-100">{c.name}</span>
+                    <span className={`mt-0.5 inline-block rounded px-1.5 py-0.5 text-[11px] font-medium ${HOW[c.how].className}`}>
+                      {HOW[c.how].label}
+                    </span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-blue-400 transition-transform group-hover:translate-x-0.5 group-hover:text-blue-600" />
                 </a>
               ))}
             </div>
