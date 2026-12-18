@@ -42,7 +42,8 @@ const rpcError = (id: JsonRpcResponse['id'], code: number, message: string): Jso
 
 const schemaCache = new Map<string, Record<string, unknown>>()
 
-function inputSchemaFor(tool: McpTool): Record<string, unknown> {
+/** JSON Schema of a tool's arguments, as sent in tools/list (also used by the docs page). */
+export function inputSchemaFor(tool: McpTool): Record<string, unknown> {
   let schema = schemaCache.get(tool.name)
   if (!schema) {
     const { $schema: _ignored, ...rest } = z.toJSONSchema(tool.input, { io: 'input', unrepresentable: 'any' }) as Record<string, unknown>

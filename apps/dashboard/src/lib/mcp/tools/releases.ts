@@ -47,7 +47,7 @@ import { contactView, newsImageView, socialImageView } from './serialize'
 const brandUuid = z.string().min(8).max(36).describe('uuid of the brand (from list_brands)')
 const releaseUuid = z.string().min(8).max(36).describe('uuid of the press release')
 
-const MAX_RELEASE_IMAGES = 20
+export const MAX_RELEASE_IMAGES = 20
 
 const releaseFields = {
   title: z.string().min(1).max(180).describe('Headline, up to 180 characters'),
@@ -563,7 +563,7 @@ export const releaseTools = [
     name: 'submit_press_release',
     title: 'Submit press release to the editorial queue',
     description:
-      'Submit a draft press release to the Newsworthy editorial queue. This sends it straight to editors: it does NOT go through stakeholder approval. One press release credit is consumed (brand credits first, then account credits); submission is refused if none is available. Requires title, abstract, body, location, a PR contact, a social image and a brand logo (see readiness in get_press_release). Cannot be undone from here.',
+      'Submit a draft press release to the Newsworthy editorial queue. This sends it straight to editors: it does NOT go through stakeholder approval. One press release credit is consumed; submission is refused if none is available. Requires title, abstract, body, location, a PR contact, a social image and a brand logo (see readiness in get_press_release). Cannot be undone from here.',
     scope: 'releases:submit',
     input: z.object({
       release_uuid: releaseUuid,

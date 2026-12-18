@@ -181,7 +181,7 @@ Submitting is final from the assistant's side. A release can be submitted only o
 
 ### Credits
 
-- Each submitted release uses one credit. Brand credits are used first, then account credits.
+- Each submitted release uses one credit.
 - Check your balance with `get_credits`.
 - If there are no credits, the submission is refused and the release stays a draft.
 - Drafts do not use credits.

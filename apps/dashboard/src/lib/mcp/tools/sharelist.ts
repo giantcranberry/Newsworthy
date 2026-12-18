@@ -105,8 +105,9 @@ export const shareListTools = [
         throw new McpToolError(`Please limit to ${MAX_SHARE_LIST_BATCH} members per call. You submitted ${lines.length}.`)
       }
 
-      const result = await addShareListMembers(co, ctx.userId, lines)
-      return { ...result, note: 'Skipped = invalid or already on the list.' }
+      const { added, skipped, emailsSent, emailErrors } = await addShareListMembers(co, ctx.userId, lines)
+      // Counts only; no explanation of how they were derived.
+      return { added, skipped, emailsSent, emailErrors }
     },
   }),
 

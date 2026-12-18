@@ -10,6 +10,7 @@ import { accountGateError } from '@/lib/mcp/auth'
 import { MCP_SCOPES, normalizeScopes } from '@/lib/mcp/scopes'
 import { Card, CardContent } from '@/components/ui/card'
 import { McpKeysClient } from './mcp-keys-client'
+import { McpDocs } from './mcp-docs'
 
 export default async function McpAccessPage() {
   // Effective session: when impersonating, this is the impersonated user's
@@ -34,7 +35,8 @@ export default async function McpAccessPage() {
         <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">MCP Access</h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">
           Connect an AI assistant (Claude, ChatGPT, Cursor, your own agent) over the Model Context Protocol to maintain brand profiles,
-          upload images and Share Lists, and submit press releases straight to the Newsworthy editorial queue.
+          upload images and Share Lists, and submit press releases straight to the Newsworthy editorial queue.{' '}
+          <a href="#overview" className="text-blue-600 dark:text-blue-400 hover:underline">Read the documentation</a>.
         </p>
       </div>
 
@@ -55,6 +57,9 @@ export default async function McpAccessPage() {
       ) : (
         <McpAccessLoaded userId={userId} endpoint={endpoint} />
       )}
+
+      {/* Shown whether or not the account is eligible yet, so users can read up before access is enabled. */}
+      <McpDocs endpoint={endpoint} />
     </div>
   )
 }

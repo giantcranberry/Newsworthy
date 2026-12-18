@@ -7,14 +7,15 @@ import { v4 as uuidv4 } from 'uuid'
 import { accountGateError, generateMcpKey, hashMcpKey, mcpKeyPrefix } from '@/lib/mcp/auth'
 import { ALL_MCP_SCOPES, normalizeScopes } from '@/lib/mcp/scopes'
 import { getCompanyAccess, hasMinRole } from '@/lib/team-auth'
+import {
+  MCP_DEFAULT_EXPIRY_DAYS as DEFAULT_EXPIRY_DAYS,
+  MCP_MAX_ACTIVE_KEYS as MAX_ACTIVE_KEYS,
+  MCP_MAX_EXPIRY_DAYS as MAX_EXPIRY_DAYS,
+} from '@/lib/mcp/limits'
 
 // Self-service management of MCP API keys. Uses the effective session, so an
 // admin impersonating a user creates and revokes keys on that user's account.
 // The account must have agency features AND have been enabled for MCP by an admin.
-
-const MAX_ACTIVE_KEYS = 10
-const DEFAULT_EXPIRY_DAYS = 90
-const MAX_EXPIRY_DAYS = 365
 
 async function requireMcpAccount() {
   const session = await getEffectiveSession()

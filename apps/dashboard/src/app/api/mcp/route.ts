@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server'
 import { authenticateMcp } from '@/lib/mcp/auth'
 import { handleMcpMessage, type JsonRpcRequest, type JsonRpcResponse } from '@/lib/mcp/server'
 import { checkRateLimit } from '@/lib/a2a/rate-limit'
+import {
+  MCP_IP_LIMIT_PER_MIN as IP_LIMIT_PER_MIN,
+  MCP_KEY_LIMIT_PER_MIN as KEY_LIMIT_PER_MIN,
+  MCP_MAX_BATCH as MAX_BATCH,
+  MCP_MAX_BODY_BYTES as MAX_BODY_BYTES,
+} from '@/lib/mcp/limits'
 
 // Newsworthy MCP server (Streamable HTTP, stateless JSON responses).
 //
@@ -13,11 +19,6 @@ import { checkRateLimit } from '@/lib/a2a/rate-limit'
 
 export const runtime = 'nodejs'
 export const maxDuration = 60
-
-const MAX_BODY_BYTES = 16 * 1024 * 1024
-const MAX_BATCH = 20
-const IP_LIMIT_PER_MIN = 120
-const KEY_LIMIT_PER_MIN = 120
 
 const baseHeaders = {
   'Access-Control-Allow-Origin': '*',

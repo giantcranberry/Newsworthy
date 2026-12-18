@@ -20,3 +20,11 @@ test('tools/list builds an object input schema for each tool', async () => {
   expect(res.result.tools.length).toBe(MCP_TOOLS.length)
   for (const t of res.result.tools) expect(t.inputSchema.type).toBe('object')
 })
+
+test('tool descriptions report statistics without describing how they are calculated', () => {
+  // e.g. which credit balance is spent first, or what makes up a count
+  const methodHints = [/credits first/i, /then account credits/i, /used before/i, /skipped\s*=/i]
+  for (const t of MCP_TOOLS) {
+    for (const hint of methodHints) expect(t.description).not.toMatch(hint)
+  }
+})

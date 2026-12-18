@@ -112,6 +112,8 @@ export async function brandReadiness(co: BrandRow) {
   return { ready_for_press_releases: missing.length === 0, missing }
 }
 
+// Statistics only: tool output carries the balances, never how they are derived
+// or the order in which credits are spent.
 export async function creditSummary(userId: number, companyId: number) {
   const scopes = prCreditScopes(companyId)
   const balances = await Promise.all(scopes.map(([cid, type]) => creditBalance(userId, cid, type)))
@@ -121,7 +123,6 @@ export async function creditSummary(userId: number, companyId: number) {
     brand_credits: brand,
     account_credits: account,
     available_for_this_brand: brand + account,
-    note: 'One press release credit is consumed when a release is submitted to the editorial queue. Brand credits are used before account credits.',
   }
 }
 
@@ -302,7 +303,7 @@ export const brandTools = [
     name: 'get_credits',
     title: 'Get press release credit balance',
     description:
-      'Press release credits available to a brand (brand credits first, then account credits). A release needs one credit to be created and consumes it on submission.',
+      'Press release credit balances for a brand. A release needs one credit available to be created and consumes one on submission.',
     scope: 'brands:read',
     readOnly: true,
     input: z.object({ brand_uuid: brandUuid }),
