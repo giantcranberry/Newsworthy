@@ -185,6 +185,7 @@ Keys are created at `/settings/mcp` (real session only; no impersonation). Each 
 | `releases:read` | View releases and readiness |
 | `releases:write` | Create/edit drafts, attach images |
 | `releases:submit` | Submit to the editorial queue (uses a PR credit) |
+| `analytics:read` | Performance analytics for distributed releases and brands (always granted to every key and connection) |
 
 Only tools within the key's scopes are listed. `create_brand` additionally requires a key without a brand allow-list.
 

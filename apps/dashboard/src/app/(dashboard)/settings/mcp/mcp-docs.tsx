@@ -6,6 +6,7 @@ import { brandTools } from '@/lib/mcp/tools/brands'
 import { assetTools } from '@/lib/mcp/tools/assets'
 import { shareListTools } from '@/lib/mcp/tools/sharelist'
 import { MAX_RELEASE_IMAGES, releaseTools } from '@/lib/mcp/tools/releases'
+import { COMPARE_FACTORS, MAX_STATS_RELEASES, reportTools } from '@/lib/mcp/tools/reports'
 import type { McpTool } from '@/lib/mcp/tools/define'
 import { SERVER_INFO, SUPPORTED_PROTOCOL_VERSIONS, inputSchemaFor } from '@/lib/mcp/server'
 import { MAX_IMAGE_BYTES } from '@/lib/mcp/images'
@@ -23,7 +24,7 @@ import {
   MCP_MAX_EXPIRY_DAYS,
 } from '@/lib/mcp/limits'
 
-// Complete MCP documentation, rendered on the key-management page. The tool
+// Complete MCP documentation, rendered on /settings/mcp/docs. The tool
 // reference is generated from the tool definitions and the same JSON Schemas
 // sent to clients in tools/list, so it cannot drift from what the server does.
 
@@ -32,6 +33,7 @@ const TOOL_GROUPS: { title: string; tools: McpTool[] }[] = [
   { title: 'Logos and images', tools: assetTools },
   { title: 'Share List', tools: shareListTools },
   { title: 'Press releases', tools: releaseTools },
+  { title: 'Analytics', tools: reportTools },
 ]
 
 const ALL_TOOLS = TOOL_GROUPS.flatMap((g) => g.tools)
@@ -226,6 +228,7 @@ const USE_CASES = [
   { id: 'use-submit', title: 'Submit for distribution', href: '#releases' },
   { id: 'use-share-list', title: 'Manage a Share List', href: '#share-list' },
   { id: 'use-status', title: 'Check credits and status', href: '#releases' },
+  { id: 'use-stats', title: 'Report on results', href: '#stats' },
 ] as const
 
 const REFERENCE = [
@@ -238,6 +241,7 @@ const REFERENCE = [
   ['images', 'Images'],
   ['share-list', 'Share List'],
   ['releases', 'Press releases and credits'],
+  ['stats', 'Analytics'],
   ['tools', 'Tool reference'],
   ['protocol', 'Protocol and limits'],
   ['errors', 'Errors'],
@@ -314,9 +318,9 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
 
   return (
     <div className="space-y-6">
-      <div className="pt-4 border-t border-gray-200 dark:border-gray-800">
-        <h2 className="text-xl font-bold text-gray-900 dark:text-gray-100">Documentation</h2>
-        <p className="text-gray-500 dark:text-gray-400 mt-1 text-sm">
+      <div>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">MCP Documentation</h1>
+        <p className="text-gray-500 dark:text-gray-400 mt-1">
           Everything you need to set up, connect and use the Newsworthy MCP server. The tool reference below is generated from the
           live server, so it always matches what your assistant sees.
         </p>
@@ -354,7 +358,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
             </div>
             <p className="text-xs text-gray-500 dark:text-gray-400 mt-2">
               <strong>Sign in</strong>: add the server URL in the app and sign in with Newsworthy; no key needed.{' '}
-              <strong>MCP key</strong>: create a key on this page and paste it into the tool.
+              <strong>MCP key</strong>: create a key under <a href="/settings/mcp" className={LINK}>Manage MCP</a> and paste it into the tool.
             </p>
           </div>
           <div>
@@ -395,6 +399,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           <li>View and update a brand&apos;s Share List</li>
           <li>Draft press releases, attach images and check what is still missing</li>
           <li>Submit press releases to the Newsworthy editorial queue</li>
+          <li>Report on how distributed press releases performed, one at a time or up to {MAX_STATS_RELEASES} side by side</li>
         </ul>
         <p className="text-amber-700 dark:text-amber-400">
           Releases submitted through MCP go straight to Newsworthy editors and skip stakeholder approval. Each submission uses one press
@@ -436,6 +441,13 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           <Prompt>How many press release credits do I have left, and what&apos;s the status of my Acme Robotics releases? Did an editor leave any feedback?</Prompt>
           <p>Needs <Code>brands:read</Code> and <Code>releases:read</Code>. Reading never changes anything.</p>
         </div>
+        <div id="use-stats" className="scroll-mt-20 space-y-1.5">
+          <Sub>Report on results</Sub>
+          <Prompt>How did the Acme Robotics warehouse robot release perform? Show views, shares, pickups and AI visibility.</Prompt>
+          <Prompt>Summarize how Acme Robotics&apos; releases since January 1 performed, in a table, and tell me which got the most engagement.</Prompt>
+          <Prompt>Do my Acme Robotics releases do better on Tuesdays or Thursdays, in the morning or afternoon? Does headline length or tone make a difference?</Prompt>
+          <p>Needs <Code>analytics:read</Code>. Brand analytics cover up to {MAX_STATS_RELEASES} releases at a time. See <a href="#stats" className={LINK}>Analytics</a>.</p>
+        </div>
       </Section>
 
       <Section id="requirements" title="Requirements">
@@ -443,7 +455,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         <ol className="list-decimal pl-5 space-y-1">
           <li>
             <strong>MCP access is enabled</strong> for your account by the Newsworthy team. Ask for it with{' '}
-            <strong>Advanced AI Tools → Request MCP Access</strong> in the side menu (the form at the top of this page); we&apos;ll email you when
+            <strong>Advanced AI Tools → Request MCP Access</strong> in the side menu; we&apos;ll email you when
             it&apos;s on.
           </li>
           <li>
@@ -453,7 +465,8 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
             them back on.
           </li>
           <li>
-            <strong>A way in:</strong> sign in from a chat app (ChatGPT, Claude, Grok), or an active MCP key created on this page.
+            <strong>A way in:</strong> sign in from a chat app (ChatGPT, Claude, Grok), or an active MCP key created under{' '}
+            <a href="/settings/mcp" className={LINK}>Advanced AI Tools → Manage MCP</a>.
           </li>
         </ol>
         <p>
@@ -465,7 +478,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
       <Section id="keys" title="Keys and connected apps">
         <p className="font-medium text-gray-900 dark:text-gray-100">Create a key</p>
         <ol className="list-decimal pl-5 space-y-1">
-          <li>Click <strong>Create MCP Key</strong>.</li>
+          <li>Open <a href="/settings/mcp" className={LINK}>Advanced AI Tools → Manage MCP</a> and click <strong>Create MCP Key</strong>.</li>
           <li>Name it after where it will be used, for example <Code>Claude - drafting agent</Code> (up to 100 characters).</li>
           <li>Choose its permissions. Give it only what the assistant needs; see <a href="#permissions" className="text-blue-600 dark:text-blue-400 hover:underline">Permissions</a>.</li>
           <li>
@@ -507,9 +520,9 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           head={['', 'Sign in with Newsworthy', 'MCP key']}
           rows={[
             ['For', 'ChatGPT, Claude, Grok, and Claude Code, Cursor or VS Code if you prefer', 'Claude Code, Cursor, VS Code, the OpenAI and xAI APIs, scripts and your own agents'],
-            ['Setup', 'Add the server URL in the app, sign in, choose permissions, click Allow', 'Create a key on this page, then put it in the tool’s settings'],
+            ['Setup', 'Add the server URL in the app, sign in, choose permissions, click Allow', 'Create a key under Manage MCP, then put it in the tool’s settings'],
             ['Acts as', 'You, with the permissions you chose when signing in', 'You, with the key’s permissions'],
-            ['Manage it', <span key="m">Listed under <strong>Connected apps</strong> on this page; disconnect any time</span>, <span key="k">Listed under your keys on this page; revoke any time</span>],
+            ['Manage it', <span key="m">Listed under <strong>Connected apps</strong> under Manage MCP; disconnect any time</span>, <span key="k">Listed under your keys in Manage MCP; revoke any time</span>],
           ]}
         />
         <Sub>What happens when you sign in</Sub>
@@ -672,7 +685,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           ])}
         />
         <p>
-          New keys start with every permission except <Code>releases:submit</Code> selected. Add it only for an assistant you trust to
+          <Code>analytics:read</Code> is always included. New keys start with every permission except <Code>releases:submit</Code> selected. Add it only for an assistant you trust to
           spend credits and send releases to editors.
         </p>
       </Section>
@@ -781,6 +794,101 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           <li><Code>get_credits</Code> (and <Code>get_brand</Code>) report the brand balance, the account balance and the total available to the brand.</li>
           <li>Buy credits in the dashboard under Billing. Releases with unpaid upgrades selected in the dashboard must be completed there first.</li>
         </ul>
+      </Section>
+
+      <Section id="stats" title="Analytics">
+        <p>
+          With <Code>analytics:read</Code>, an assistant can read the same numbers as the clipping report in the dashboard, for any
+          distributed release (status <Code>sent</Code>) on the brands the key can reach. Numbers fill in over the first 24 hours after
+          distribution; <Code>report_complete</Code> is <Code>false</Code> until then.
+        </p>
+        <ul className="list-disc pl-5 space-y-1">
+          <li>
+            <Code>get_press_release_analytics</Code>: current views and other metrics for one release. Views, shares, engagements, PDF downloads, cost per engagement, pickups
+            by channel, AI and search visibility (AI training, AI answer engine and search engine fetches, and confirmed AI citations), the
+            views and shares timeline, and up to 100 placement links.
+          </li>
+          <li>
+            <Code>get_brand_analytics</Code>: combined totals and a per-release breakdown across a brand&apos;s releases, up to{' '}
+            {MAX_STATS_RELEASES} at a time, most recent first. Filter by distribution date with <Code>released_after</Code> and{' '}
+            <Code>released_before</Code>, or pass up to {MAX_STATS_RELEASES} specific <Code>release_uuids</Code>. Asking for more than{' '}
+            {MAX_STATS_RELEASES} is refused.
+          </li>
+          <li>
+            Compare what works: every release in <Code>get_brand_analytics</Code> lists its factors, and <Code>compare_by</Code> returns
+            average views, shares, engagements, pickups and AI fetches grouped by any of{' '}
+            {COMPARE_FACTORS.map((f, i) => (
+              <span key={f}>{i > 0 ? ', ' : ''}<Code>{f}</Code></span>
+            ))}
+            . Day, time and month use <Code>America/New_York</Code> unless you pass a <Code>timezone</Code>. Tone isn&apos;t stored, so the
+            headline and summary are included for your assistant to judge tone, angle or any other quality itself.
+          </li>
+          <li>
+            With at most {MAX_STATS_RELEASES} releases per request, treat differences between small groups as hints, not proof, and remember
+            that releases from the last 24 hours are still collecting numbers.
+          </li>
+          <li>Releases that haven&apos;t been distributed yet are listed with <Code>stats_available: false</Code> and the reason.</li>
+          <li>Each result includes <Code>report_url</Code>, a link to the full clipping report in the dashboard.</li>
+        </ul>
+        <p>
+          <Code>analytics:read</Code> is included with every MCP key and connected app on an MCP-enabled account, including keys and
+          connections made before analytics existed. It only reads, and only for brands the key can reach.
+        </p>
+
+        <Sub>What the numbers mean</Sub>
+        <Table
+          head={['Field', 'Meaning']}
+          rows={[
+            [<Code key="f">totals.views</Code>, 'Reads of the release across the Newsworthy network and partner sites, including LinkedIn impressions where available'],
+            [<Code key="f">totals.shares</Code>, 'Visits that came from people sharing the release (for example your Share List)'],
+            [<Code key="f">totals.engagements</Code>, 'Views plus shares'],
+            [<Code key="f">totals.pdf_downloads</Code>, 'Downloads of the release PDF'],
+            [<Code key="f">totals.cost_per_engagement_usd</Code>, 'The effective cost per engagement shown on the clipping report'],
+            [<Code key="f">pickups.total</Code>, 'Placements across every channel below (podcasts and translations are counted separately)'],
+            [<Code key="f">pickups.online_news</Code>, 'Online news sites'],
+            [<Code key="f">pickups.isp_portals</Code>, 'ISP and portal news pages'],
+            [<Code key="f">pickups.financial_markets</Code>, 'Financial and market news sites'],
+            [<Code key="f">pickups.enhanced_distribution</Code>, 'Enhanced distribution publications (for releases with that upgrade)'],
+            [<Code key="f">pickups.industry_circuits</Code>, 'Industry circuits, such as HR or cannabis, for releases in those categories'],
+            [<Code key="f">pickups.newsramp_and_social</Code>, 'Newsramp sites and social posts (LinkedIn, X, Bluesky, Threads and others)'],
+            [<Code key="f">pickups.podcasts</Code>, 'Podcast episodes made from the release'],
+            [<Code key="f">pickups.translations</Code>, 'Translated versions of the release'],
+            [<Code key="f">ai_visibility.ai_training_fetches</Code>, 'Times AI model training crawlers fetched the release'],
+            [<Code key="f">ai_visibility.ai_answer_engine_fetches</Code>, 'Times AI answer engines (ChatGPT, Perplexity, Google AI and others) fetched it to answer a question'],
+            [<Code key="f">ai_visibility.search_engine_fetches</Code>, 'Times search engines fetched it for their index'],
+            [<Code key="f">ai_visibility.ai_citations</Code>, 'Confirmed citations of the release in AI search answers; cited_by lists the products'],
+            [<Code key="f">ai_citations</Code>, 'get_press_release_analytics only: each citation with the product, the question asked and the date'],
+            [<Code key="f">timeline</Code>, 'get_press_release_analytics only: views and shares per hour (first 3 days), per day (to 3 months), then per month'],
+            [<Code key="f">placements</Code>, 'get_press_release_analytics only: up to 100 links to where the release appeared, with the channel'],
+            [<Code key="f">report_complete</Code>, 'false during the first 24 hours after distribution, while numbers are still coming in'],
+            [<Code key="f">as_of</Code>, 'When the numbers were last refreshed (they are refreshed every few hours)'],
+          ]}
+        />
+
+        <Sub>Comparing releases</Sub>
+        <Table
+          head={['Factor', 'Values']}
+          rows={[
+            [<Code key="f">day_of_week</Code>, 'Sunday to Saturday, when the release was distributed'],
+            [<Code key="f">time_of_day</Code>, 'overnight (12am-6am), early morning (6am-9am), morning (9am-12pm), afternoon (12pm-5pm), evening (5pm-12am)'],
+            [<Code key="f">hour_of_day</Code>, '00:00 to 23:00'],
+            [<Code key="f">month</Code>, 'January to December'],
+            [<Code key="f">headline_length</Code>, 'short (under 60 characters), medium (60-89), long (90-119), very long (120+)'],
+            [<Code key="f">body_length</Code>, 'short (under 300 words), medium (300-499), long (500-799), very long (800+)'],
+            [<Code key="f">headline_style</Code>, 'question, contains a number, two-part (colon or dash), statement'],
+            [<Code key="f">images</Code>, 'no images, 1 image, 2+ images'],
+            [<Code key="f">video</Code>, 'has video, no video'],
+            [<Code key="f">primary_category</Code>, 'The release\'s first category'],
+          ]}
+        />
+        <p>
+          Each group in <Code>comparisons</Code> reports how many releases it holds and their average views, shares, engagements, pickups,
+          AI fetches (training plus answer engines) and search engine fetches, best first. Each release also carries its exact values
+          (<Code>headline_characters</Code>, <Code>body_words</Code>, <Code>image_count</Code>, <Code>has_pullquote</Code>) and its{' '}
+          <Code>headline</Code> and <Code>summary</Code>, so your assistant can compare tone, angle or anything else it can read.
+        </p>
+        <Sub>Example arguments</Sub>
+        <Pre>{JSON.stringify({ brand_uuid: 'BRAND_UUID', released_after: '2026-01-01', compare_by: ['day_of_week', 'time_of_day', 'headline_length'], timezone: 'America/Chicago' }, null, 2)}</Pre>
       </Section>
 
       <Section

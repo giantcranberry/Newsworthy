@@ -62,7 +62,9 @@ export function RequestAccess({
             <p className="font-medium text-gray-900 dark:text-gray-100">Your request is with the Newsworthy team</p>
             <p className="text-gray-600 dark:text-gray-400">
               Requested{requestedAt ? ` on ${new Date(requestedAt).toLocaleDateString()}` : ''}. We&apos;ll email you when MCP access is
-              on. Meanwhile, the documentation below shows how to connect each AI tool.
+              on. Meanwhile, the{' '}
+              <a href="/settings/mcp/docs" className="text-blue-600 dark:text-blue-400 hover:underline">documentation</a> shows how to
+              connect each AI tool.
             </p>
           </div>
         </CardContent>

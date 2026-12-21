@@ -19,9 +19,9 @@ This guide explains how to connect an AI tool (ChatGPT, Claude, Grok, Claude Cod
 | [OpenAI and xAI APIs](#the-openai-and-xai-apis) | MCP key |
 | [Other apps and your own agent](#other-apps-and-your-own-agent) | MCP key |
 
-*Sign in:* add the server URL in the app and sign in with Newsworthy; no key needed. *MCP key:* create a key on the MCP Access page and paste it into the tool.
+*Sign in:* add the server URL in the app and sign in with Newsworthy; no key needed. *MCP key:* create a key on **Advanced AI Tools → Manage MCP** (`/settings/mcp`) and paste it into the tool.
 
-**Then ask it to do something:** [set up a brand](#set-up-a-brand) · [add logos and images](#add-logos-and-images) · [write a press release](#write-a-press-release) · [submit for distribution](#submit-for-distribution) · [manage a Share List](#manage-a-share-list) · [check credits and status](#check-credits-and-status)
+**Then ask it to do something:** [set up a brand](#set-up-a-brand) · [add logos and images](#add-logos-and-images) · [write a press release](#write-a-press-release) · [submit for distribution](#submit-for-distribution) · [manage a Share List](#manage-a-share-list) · [check credits and status](#check-credits-and-status) · [report on results](#report-on-results)
 
 ## What you can do with it
 
@@ -30,6 +30,7 @@ This guide explains how to connect an AI tool (ChatGPT, Claude, Grok, Claude Cod
 - View and update your Share List
 - Draft press releases, attach images, and check what is still missing
 - Submit press releases to the Newsworthy editorial queue
+- Report on how distributed releases performed, one at a time or across up to 12 of a brand's releases, and compare by day of week, time of day, month, headline and body length, tone and more
 
 Submitted releases go straight to our editors and **skip stakeholder approval**. Each submission uses one press release credit.
 
@@ -41,7 +42,7 @@ MCP access is turned on by a Newsworthy administrator for each account. You need
 2. **MCP access is enabled** for your account. If you don't see it, ask your Newsworthy contact to enable it.
 3. **A way in:** sign in from a chat app (ChatGPT, Claude, Grok), or an MCP key that you create yourself (see below).
 
-If the MCP Access page at `/settings/mcp` says your account isn't eligible, contact your Newsworthy contact.
+If **Advanced AI Tools → Manage MCP** says your account isn't eligible, use **Advanced AI Tools → Request MCP Access**. The full documentation is under **Advanced AI Tools → Documentation** (`/settings/mcp/docs`).
 
 ## Step 1: Create an MCP key (skip this if you sign in)
 
@@ -68,6 +69,7 @@ To stop an assistant from having access, click the trash icon next to the key. R
 | `releases:read` | View press releases and what they still need |
 | `releases:write` | Create and edit press release drafts and attach their images |
 | `releases:submit` | Send press releases to the editorial queue (uses a credit) |
+| `analytics:read` | View performance analytics for distributed releases and brands (always included) |
 
 An assistant only sees the tools that match its key's permissions. A key with only `releases:write` can draft releases but cannot submit them.
 
@@ -75,7 +77,7 @@ An assistant only sees the tools that match its key's permissions. A key with on
 
 Every tool uses the same server URL, `https://app.newsworthyai.com/api/mcp`, in one of two ways:
 
-- **Sign in with Newsworthy** (ChatGPT, Claude, Grok, and optionally Claude Code, Cursor and VS Code). Add the URL in the app; it sends you to a Newsworthy page where you sign in, check the app name and where you'll be sent back to, choose its permissions (everything except `releases:submit` is selected unless the app asked for specific ones), an optional brand limit and how long it stays connected, then click **Allow**. Connected apps are listed on the MCP Access page, where you can disconnect them. Connecting the same app again replaces its earlier connection.
+- **Sign in with Newsworthy** (ChatGPT, Claude, Grok, and optionally Claude Code, Cursor and VS Code). Add the URL in the app; it sends you to a Newsworthy page where you sign in, check the app name and where you'll be sent back to, choose its permissions (everything except `releases:submit` is selected unless the app asked for specific ones), an optional brand limit and how long it stays connected, then click **Allow**. Connected apps are listed on **Advanced AI Tools → Manage MCP** (`/settings/mcp`), where you can disconnect them. Connecting the same app again replaces its earlier connection.
 - **An MCP key**, sent in the `Authorization` header as `Bearer nw_mcp_...` (the bare key is also accepted).
 
 ### ChatGPT
@@ -263,6 +265,14 @@ Needs `sharelist:write`. New members get a welcome email.
 
 Needs `brands:read` and `releases:read`.
 
+### Report on results
+
+> How did the Acme Robotics warehouse robot release perform? Show views, shares, pickups and AI visibility.
+
+> Do my Acme Robotics releases since January do better on Tuesdays or Thursdays, in the morning or afternoon? Does headline length or tone make a difference?
+
+Needs `analytics:read`. Brand analytics cover up to 12 releases at a time. Each release lists its day of week, time of day, month, headline and body length, headline style, images, video and category, and `compare_by` averages performance by any of them. Tone isn't stored, so the headline and summary are included for your assistant to judge. With 12 releases or fewer, treat differences between small groups as hints, not proof.
+
 ## What to give your assistant
 
 Your assistant knows every field and its limits from the tool definitions, so you don't need to list them. You do need to supply the content and files:
@@ -378,6 +388,8 @@ If an editor returns a release, it goes back to draft. Ask your assistant to run
 | `remove_release_image` | `releases:write` | Remove an image from a draft |
 | `set_release_social_image` | `releases:write` | Set the social image for a draft |
 | `submit_press_release` | `releases:submit` | Send to the editorial queue (uses a credit, skips stakeholder approval) |
+| `get_press_release_analytics` | `analytics:read` | Views, shares, pickups, AI visibility, timeline and placement links for one distributed release |
+| `get_brand_analytics` | `analytics:read` | Totals and per-release metrics across up to 12 of a brand's releases, with date filters and comparisons by day, time, month, length, style and more |
 
 ## Troubleshooting
 

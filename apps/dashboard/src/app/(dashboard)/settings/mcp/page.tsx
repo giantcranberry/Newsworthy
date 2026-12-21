@@ -7,10 +7,9 @@ import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { getUserCompanyIds } from '@/lib/team-auth'
 import { getAppBaseUrl } from '@/lib/email'
 import { accountGateError } from '@/lib/mcp/auth'
-import { MCP_SCOPES, normalizeScopes } from '@/lib/mcp/scopes'
+import { MCP_SCOPES, normalizeScopes, withBaselineScopes } from '@/lib/mcp/scopes'
 import { Card, CardContent } from '@/components/ui/card'
 import { McpKeysClient } from './mcp-keys-client'
-import { McpDocs } from './mcp-docs'
 import { ConnectedApps } from './connected-apps'
 import { RequestAccess } from './request-access'
 import { MCP_REQUEST_NOTE_MAX, mcpRequestState } from '@/lib/mcp/access-requests'
@@ -45,11 +44,11 @@ export default async function McpAccessPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">MCP Access</h1>
+        <h1 className="text-2xl font-bold text-gray-900 dark:text-gray-100">Manage MCP</h1>
         <p className="text-gray-500 dark:text-gray-400 mt-1">
           Connect an AI assistant (ChatGPT, Claude, Grok, Cursor, your own agent) over the Model Context Protocol to maintain brand profiles,
-          upload images and Share Lists, and submit press releases straight to the Newsworthy editorial queue.{' '}
-          <a href="#overview" className="text-blue-600 dark:text-blue-400 hover:underline">Read the documentation</a>.
+          upload images and Share Lists, submit press releases straight to the Newsworthy editorial queue, and report on how they performed.{' '}
+          <Link href="/settings/mcp/docs" className="text-blue-600 dark:text-blue-400 hover:underline">Read the documentation</Link>.
         </p>
       </div>
 
@@ -76,9 +75,6 @@ export default async function McpAccessPage() {
       ) : (
         <McpAccessLoaded userId={userId} endpoint={endpoint} />
       )}
-
-      {/* Shown whether or not the account is eligible yet, so users can read up before access is enabled. */}
-      <McpDocs endpoint={endpoint} />
     </div>
   )
 }
@@ -126,7 +122,7 @@ async function McpAccessLoaded({ userId, endpoint }: { userId: number; endpoint:
         uuid: r.uuid,
         name: r.name,
         keyPrefix: r.keyPrefix,
-        scopes: normalizeScopes(r.scopes),
+        scopes: withBaselineScopes(normalizeScopes(r.scopes)),
         brands: r.companyIds === null ? null : r.companyIds.map((id) => nameById.get(id) ?? 'Unknown brand'),
         isActive: !!r.isActive && !r.revokedAt,
         lastUsedAt: r.lastUsedAt?.toISOString() ?? null,
@@ -139,7 +135,7 @@ async function McpAccessLoaded({ userId, endpoint }: { userId: number; endpoint:
         uuid: key.uuid,
         name: key.name,
         site: appUri ?? (redirectUris?.[0] ? hostOf(redirectUris[0]) : null),
-        scopes: normalizeScopes(key.scopes),
+        scopes: withBaselineScopes(normalizeScopes(key.scopes)),
         brands: key.companyIds === null ? null : key.companyIds.map((id) => nameById.get(id) ?? 'Unknown brand'),
         lastUsedAt: key.lastUsedAt?.toISOString() ?? null,
         expiresAt: key.expiresAt?.toISOString() ?? null,

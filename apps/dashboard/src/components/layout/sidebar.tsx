@@ -105,6 +105,7 @@ const navSections: NavSection[] = [
         icon: 'fa-light fa-sparkles',
         children: [
           { title: 'Manage MCP', href: '/settings/mcp', icon: 'fa-light fa-plug', requiresMcp: true },
+          { title: 'Documentation', href: '/settings/mcp/docs', icon: 'fa-light fa-book' },
           { title: 'Request MCP Access', href: '/settings/mcp#request-access', icon: 'fa-light fa-paper-plane', hideWhenMcp: true, matchPaths: ['/settings/mcp'] },
         ],
       },

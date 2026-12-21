@@ -5,7 +5,7 @@ import { company, mcpAccountAccess, mcpApiKeys, users } from '@/db/schema'
 import { and, eq, inArray, isNull } from 'drizzle-orm'
 import { v4 as uuidv4 } from 'uuid'
 import { accountGateError, generateMcpKey, hashMcpKey, mcpKeyPrefix } from '@/lib/mcp/auth'
-import { ALL_MCP_SCOPES, normalizeScopes } from '@/lib/mcp/scopes'
+import { ALL_MCP_SCOPES, normalizeScopes, withBaselineScopes } from '@/lib/mcp/scopes'
 import { getCompanyAccess, hasMinRole } from '@/lib/team-auth'
 import {
   MCP_DEFAULT_EXPIRY_DAYS as DEFAULT_EXPIRY_DAYS,
@@ -59,7 +59,7 @@ export async function GET() {
       uuid: r.uuid,
       name: r.name,
       keyPrefix: r.keyPrefix,
-      scopes: normalizeScopes(r.scopes),
+      scopes: withBaselineScopes(normalizeScopes(r.scopes)),
       brands: r.companyIds === null ? null : r.companyIds.map((id) => nameById.get(id) ?? 'Unknown brand'),
       isActive: !!r.isActive && !r.revokedAt,
       lastUsedAt: r.lastUsedAt,

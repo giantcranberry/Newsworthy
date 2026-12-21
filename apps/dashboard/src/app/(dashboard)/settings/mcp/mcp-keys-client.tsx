@@ -16,6 +16,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Key, Plus, Trash2, Copy, Check, AlertTriangle } from 'lucide-react'
+import { isBaselineScope } from '@/lib/mcp/scopes'
 
 interface McpKey {
   uuid: string
@@ -37,7 +38,7 @@ interface Props {
 }
 
 // Sensible starting point: manage brands and drafts, but not submit.
-const DEFAULT_SCOPES = ['brands:read', 'brands:write', 'assets:write', 'sharelist:write', 'releases:read', 'releases:write']
+const DEFAULT_SCOPES = ['brands:read', 'brands:write', 'assets:write', 'sharelist:write', 'releases:read', 'releases:write', 'analytics:read']
 const EXPIRY_OPTIONS = [30, 90, 180, 365]
 
 export function McpKeysClient({ endpoint, scopes, brands, initialKeys }: Props) {
@@ -249,13 +250,14 @@ export function McpKeysClient({ endpoint, scopes, brands, initialKeys }: Props) 
                     {scopes.map((s) => (
                       <label key={s.id} className="flex items-start gap-2 text-sm cursor-pointer">
                         <Checkbox
-                          checked={selectedScopes.includes(s.id)}
+                          checked={isBaselineScope(s.id) || selectedScopes.includes(s.id)}
+                          disabled={isBaselineScope(s.id)}
                           onCheckedChange={() => toggle(selectedScopes, setSelectedScopes, s.id)}
                           className="mt-0.5"
                         />
                         <span>
                           <code className="text-xs">{s.id}</code>
-                          <span className="block text-xs text-gray-500 dark:text-gray-400">{s.description}</span>
+                          <span className="block text-xs text-gray-500 dark:text-gray-400">{s.description}{isBaselineScope(s.id) ? ' (always included)' : ''}</span>
                         </span>
                       </label>
                     ))}

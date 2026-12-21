@@ -7,6 +7,7 @@ import { Label } from '@/components/ui/label'
 import { AlertTriangle, Loader2 } from 'lucide-react'
 import type { AuthorizeParams } from '@/lib/mcp/oauth/authorize'
 import { approveConsent, denyConsent, type ConsentResult } from './actions'
+import { isBaselineScope } from '@/lib/mcp/scopes'
 
 interface Props {
   request: AuthorizeParams
@@ -93,13 +94,14 @@ export function ConsentForm(props: Props) {
               {scopes.map((s) => (
                 <label key={s.id} className="flex items-start gap-2 text-sm cursor-pointer">
                   <Checkbox
-                    checked={selectedScopes.includes(s.id)}
+                    checked={isBaselineScope(s.id) || selectedScopes.includes(s.id)}
+                    disabled={isBaselineScope(s.id)}
                     onCheckedChange={() => toggle(selectedScopes, setSelectedScopes, s.id)}
                     className="mt-0.5"
                   />
                   <span>
                     <code className="text-xs">{s.id}</code>
-                    <span className="block text-xs text-gray-500 dark:text-gray-400">{s.description}</span>
+                    <span className="block text-xs text-gray-500 dark:text-gray-400">{s.description}{isBaselineScope(s.id) ? ' (always included)' : ''}</span>
                   </span>
                 </label>
               ))}

@@ -28,3 +28,26 @@ test('tool descriptions report statistics without describing how they are calcul
     for (const hint of methodHints) expect(t.description).not.toMatch(hint)
   }
 })
+
+test('analytics tools need analytics:read and cap brand analytics at 12 releases', async () => {
+  const { findTool } = await import('./tools')
+  const single = findTool('get_press_release_analytics')!
+  const brand = findTool('get_brand_analytics')!
+  expect(single.scope).toBe('analytics:read')
+  expect(brand.scope).toBe('analytics:read')
+  expect(single.readOnly).toBe(true)
+  expect(brand.readOnly).toBe(true)
+  const uuids = (n: number) => Array.from({ length: n }, (_, i) => `00000000-0000-0000-0000-${String(i).padStart(12, '0')}`)
+  const b = '11111111-1111-1111-1111-111111111111'
+  expect(brand.input.safeParse({ brand_uuid: b, release_uuids: uuids(12) }).success).toBe(true)
+  expect(brand.input.safeParse({ brand_uuid: b, release_uuids: uuids(13) }).success).toBe(false)
+  expect(brand.input.safeParse({ brand_uuid: b, limit: 13 }).success).toBe(false)
+  expect(brand.input.safeParse({ brand_uuid: b, released_after: '2026-01-01' }).success).toBe(true)
+})
+
+test('every key and connection gets analytics:read on top of its own scopes', async () => {
+  const { withBaselineScopes } = await import('./scopes')
+  expect(withBaselineScopes([])).toEqual(['analytics:read'])
+  expect(withBaselineScopes(['releases:read'])).toEqual(['releases:read', 'analytics:read'])
+  expect(withBaselineScopes(['analytics:read'])).toEqual(['analytics:read'])
+})

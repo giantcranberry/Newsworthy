@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 import { db } from '@/db'
 import { mcpAccountAccess, mcpApiKeys, users, userProfiles } from '@/db/schema'
 import { and, eq } from 'drizzle-orm'
-import { normalizeScopes, type McpScope } from './scopes'
+import { normalizeScopes, withBaselineScopes, type McpScope } from './scopes'
 import { ACCESS_TOKEN_PREFIX } from './oauth/config'
 import { verifyAccessToken } from './oauth/tokens'
 
@@ -109,7 +109,7 @@ async function authenticateAccessToken(token: string): Promise<McpAuthResult> {
   if (connection.expiresAt && connection.expiresAt.getTime() <= Date.now()) return invalid
 
   const scopes = normalizeScopes(connection.scopes).filter((s) => verified.scopes.includes(s))
-  return contextForKey(connection, scopes)
+  return contextForKey(connection, withBaselineScopes(scopes))
 }
 
 export async function authenticateMcp(request: Request): Promise<McpAuthResult> {
@@ -134,7 +134,7 @@ export async function authenticateMcp(request: Request): Promise<McpAuthResult> 
     return { ok: false, status: 401, message: 'This API key has expired' }
   }
 
-  return contextForKey(match, normalizeScopes(match.scopes))
+  return contextForKey(match, withBaselineScopes(normalizeScopes(match.scopes)))
 }
 
 /** Account gate, user lookup and context for a verified key (or OAuth connection). */
