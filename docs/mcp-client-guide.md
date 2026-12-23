@@ -271,7 +271,7 @@ Needs `brands:read` and `releases:read`.
 
 > Do my Acme Robotics releases since January do better on Tuesdays or Thursdays, in the morning or afternoon? Does headline length or tone make a difference?
 
-Needs `analytics:read`. Brand analytics cover up to 12 releases at a time. Each release lists its day of week, time of day, month, headline and body length, headline style, images, video and category, and `compare_by` averages performance by any of them. Tone isn't stored, so the headline and summary are included for your assistant to judge. With 12 releases or fewer, treat differences between small groups as hints, not proof.
+Needs `analytics:read`. Statistics are only returned once the press release date is at least 48 hours old. Brand analytics cover up to 12 releases at a time. Each release lists its day of week, time of day, month, headline and body length, headline style, images, video and category, and `compare_by` averages performance by any of them. Tone isn't stored, so the headline and summary are included for your assistant to judge. With 12 releases or fewer, treat differences between small groups as hints, not proof.
 
 ## What to give your assistant
 

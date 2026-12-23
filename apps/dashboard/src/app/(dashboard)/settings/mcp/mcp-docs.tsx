@@ -799,8 +799,8 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
       <Section id="stats" title="Analytics">
         <p>
           With <Code>analytics:read</Code>, an assistant can read the same numbers as the clipping report in the dashboard, for any
-          distributed release (status <Code>sent</Code>) on the brands the key can reach. Numbers fill in over the first 24 hours after
-          distribution; <Code>report_complete</Code> is <Code>false</Code> until then.
+          distributed release (status <Code>sent</Code>) on the brands the key can reach, once its press release date is at least 48 hours
+          old. Newer releases return no statistics.
         </p>
         <ul className="list-disc pl-5 space-y-1">
           <li>
@@ -824,10 +824,12 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
             headline and summary are included for your assistant to judge tone, angle or any other quality itself.
           </li>
           <li>
-            With at most {MAX_STATS_RELEASES} releases per request, treat differences between small groups as hints, not proof, and remember
-            that releases from the last 24 hours are still collecting numbers.
+            With at most {MAX_STATS_RELEASES} releases per request, treat differences between small groups as hints, not proof.
           </li>
-          <li>Releases that haven&apos;t been distributed yet are listed with <Code>stats_available: false</Code> and the reason.</li>
+          <li>
+            Releases that haven&apos;t been distributed, or whose press release date is less than 48 hours old, return{' '}
+            <Code>stats_available: false</Code> and the reason. Date-filtered brand analytics leave them out.
+          </li>
           <li>Each result includes <Code>report_url</Code>, a link to the full clipping report in the dashboard.</li>
         </ul>
         <p>
@@ -860,7 +862,6 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
             [<Code key="f">ai_citations</Code>, 'get_press_release_analytics only: each citation with the product, the question asked and the date'],
             [<Code key="f">timeline</Code>, 'get_press_release_analytics only: views and shares per hour (first 3 days), per day (to 3 months), then per month'],
             [<Code key="f">placements</Code>, 'get_press_release_analytics only: up to 100 links to where the release appeared, with the channel'],
-            [<Code key="f">report_complete</Code>, 'false during the first 24 hours after distribution, while numbers are still coming in'],
             [<Code key="f">as_of</Code>, 'When the numbers were last refreshed (they are refreshed every few hours)'],
           ]}
         />

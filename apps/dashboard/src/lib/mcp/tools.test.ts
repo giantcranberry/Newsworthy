@@ -51,3 +51,15 @@ test('every key and connection gets analytics:read on top of its own scopes', as
   expect(withBaselineScopes(['releases:read'])).toEqual(['releases:read', 'analytics:read'])
   expect(withBaselineScopes(['analytics:read'])).toEqual(['analytics:read'])
 })
+
+test('analytics are withheld until the press release date is 48 hours old', async () => {
+  const { notAvailable, STATS_MIN_AGE_MS } = await import('./tools/reports')
+  const now = Date.parse('2026-12-21T12:00:00Z')
+  const at = (msAgo: number) => new Date(now - msAgo)
+  expect(notAvailable({ status: 'sent', releasedAt: at(STATS_MIN_AGE_MS - 60_000) }, now)).toMatch(/48 hours/)
+  expect(notAvailable({ status: 'sent', releasedAt: at(24 * 3600_000) }, now)).toMatch(/48 hours/)
+  expect(notAvailable({ status: 'sent', releasedAt: null }, now)).not.toBeNull()
+  expect(notAvailable({ status: 'review', releasedAt: at(10 * 24 * 3600_000) }, now)).not.toBeNull()
+  expect(notAvailable({ status: 'sent', releasedAt: at(STATS_MIN_AGE_MS) }, now)).toBeNull()
+  expect(notAvailable({ status: 'sent', releasedAt: at(30 * 24 * 3600_000) }, now)).toBeNull()
+})

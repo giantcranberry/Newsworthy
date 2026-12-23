@@ -1,9 +1,9 @@
 import { z } from 'zod'
 import { db } from '@/db'
 import { category, releaseCategories, releaseImages, releases } from '@/db/schema'
-import { and, desc, eq, gte, inArray, lt, sql } from 'drizzle-orm'
+import { and, desc, eq, gte, inArray, lt, lte, sql } from 'drizzle-orm'
 import { getAppBaseUrl } from '@/lib/email'
-import { getReportData, reportReady, type ReportData } from '@/services/report'
+import { getReportData, type ReportData } from '@/services/report'
 import { boostifyItems, circuitItems, dailyActivity, podcastItems, translationItems } from '@/lib/clip-report-view'
 import { McpToolError, requireBrand, requireRelease, type BrandRow, type ReleaseRow } from '../access'
 import { defineTool } from './define'
@@ -14,6 +14,8 @@ import { htmlToText } from '../html'
 // totals and counts, never how they are measured, weighted or derived.
 
 export const MAX_STATS_RELEASES = 12
+/** No statistics until the press release date is at least this old. */
+export const STATS_MIN_AGE_MS = 48 * 60 * 60 * 1000
 const MAX_LINKS = 100
 const CONCURRENCY = 4
 
@@ -90,9 +92,14 @@ function header(release: Pick<ReleaseRow, 'uuid' | 'title' | 'status' | 'release
   }
 }
 
-/** Why there are no stats yet, or null when the release has a report. */
-function notAvailable(release: Pick<ReleaseRow, 'status' | 'releasedAt'>): string | null {
+/** Why there are no stats yet, or null when they can be returned. */
+export function notAvailable(release: Pick<ReleaseRow, 'status' | 'releasedAt'>, now = Date.now()): string | null {
   if (release.status !== 'sent') return `No statistics yet: this press release is "${release.status}" and has not been distributed.`
+  if (!release.releasedAt) return 'No statistics yet: this press release has no release date.'
+  const availableAt = release.releasedAt.getTime() + STATS_MIN_AGE_MS
+  if (now < availableAt) {
+    return `No statistics yet: statistics are available 48 hours after the press release date, from ${new Date(availableAt).toISOString()}.`
+  }
   return null
 }
 
@@ -292,7 +299,7 @@ export const reportTools = [
     name: 'get_press_release_analytics',
     title: 'Get press release analytics',
     description:
-      'Current views and other performance metrics for one distributed press release: views, shares, PDF downloads, pickups by channel, AI and search visibility, the views/shares timeline and (optionally) the placement links. Statistics are available once a release has been distributed (status "sent"); numbers fill in over the first 24 hours.',
+      'Current views and other performance metrics for one distributed press release: views, shares, PDF downloads, pickups by channel, AI and search visibility, the views/shares timeline and (optionally) the placement links. Statistics are available once a release has been distributed (status "sent") and its press release date is at least 48 hours old.',
     scope: 'analytics:read',
     readOnly: true,
     input: z.object({
@@ -312,7 +319,6 @@ export const reportTools = [
       const result: Record<string, unknown> = {
         ...base,
         stats_available: true,
-        report_complete: reportReady(release.releasedAt),
         report_url: reportUrl(release.uuid),
         ...summary(data),
         ai_citations: (data.aiGrounding?.citations ?? []).slice(0, 50).map((c) => ({ source: c.sourceLabel, query: c.query, at: c.createdAt })),
@@ -333,7 +339,7 @@ export const reportTools = [
   defineTool({
     name: 'get_brand_analytics',
     title: 'Get brand analytics',
-    description: `Aggregate performance metrics across a brand's distributed press releases (up to ${MAX_STATS_RELEASES}), with combined totals and a per-release breakdown. Optionally filter by distribution date (released_after / released_before), or pass specific release_uuids. Most recent releases first. Each release also lists comparison factors (day of week, time of day, month, headline and body length, headline style, images, video, category, plus the headline and summary so you can judge tone), and compare_by returns average performance grouped by those factors. For one release in depth (timeline and placement links) use get_press_release_analytics.`,
+    description: `Aggregate performance metrics across a brand's distributed press releases whose press release date is at least 48 hours old (up to ${MAX_STATS_RELEASES}), with combined totals and a per-release breakdown. Optionally filter by distribution date (released_after / released_before), or pass specific release_uuids. Most recent releases first. Each release also lists comparison factors (day of week, time of day, month, headline and body length, headline style, images, video, category, plus the headline and summary so you can judge tone), and compare_by returns average performance grouped by those factors. For one release in depth (timeline and placement links) use get_press_release_analytics.`,
     scope: 'analytics:read',
     readOnly: true,
     input: z.object({
@@ -388,9 +394,10 @@ export const reportTools = [
               sql`${releases.isDeleted} IS NOT TRUE`,
               after ? gte(releases.releasedAt, after) : undefined,
               before ? lt(releases.releasedAt, before) : undefined,
+              lte(releases.releasedAt, new Date(Date.now() - STATS_MIN_AGE_MS)),
             ),
           )
-          .orderBy(desc(sql`coalesce(${releases.releasedAt}, ${releases.createdAt})`))
+          .orderBy(desc(releases.releasedAt))
           .limit(args.limit ?? MAX_STATS_RELEASES)
         targets = rows.map((release) => ({ release, brand }))
       }
@@ -407,8 +414,7 @@ export const reportTools = [
         return {
           ...base,
           stats_available: true as const,
-          report_complete: reportReady(release.releasedAt),
-          report_url: reportUrl(release.uuid),
+            report_url: reportUrl(release.uuid),
           ...summary(data),
         }
       })

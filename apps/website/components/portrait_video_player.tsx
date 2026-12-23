@@ -9,6 +9,10 @@ interface VideoData {
   portrait_video_url?: string;
 }
 
+// Our YouTube Shorts have been taken down, so release pages play our hosted
+// copy (portrait_video_url) instead. Set back to true to prefer YouTube again.
+const USE_YOUTUBE = false;
+
 interface PortraitVideoPlayerProps {
   prhashId: string;
 }
@@ -66,7 +70,7 @@ export default function PortraitVideoPlayer({ prhashId }: PortraitVideoPlayerPro
   }
 
   // Helper to check for non-empty string
-  const hasYoutube = videoData?.youtube && videoData.youtube.trim().length > 0;
+  const hasYoutube = USE_YOUTUBE && videoData?.youtube && videoData.youtube.trim().length > 0;
   const hasPortraitVideo = videoData?.portrait_video_url && videoData.portrait_video_url.trim().length > 0;
 
   // Don't render if there's no video data or neither youtube nor portrait video
