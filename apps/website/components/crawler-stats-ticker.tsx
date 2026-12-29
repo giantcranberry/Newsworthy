@@ -126,7 +126,7 @@ function BarArtwork() {
 }
 
 /** Number that flashes amber for a beat whenever its value changes. */
-function LiveNumber({ value }: { value: number }) {
+function LiveNumber({ value }: { value: number | null }) {
   const [flash, setFlash] = useState(false)
   const previous = useRef(value)
 
@@ -147,7 +147,7 @@ function LiveNumber({ value }: { value: number }) {
           : 'bg-white/10 text-amber-300 ring-white/20',
       ].join(' ')}
     >
-      {formatCount(value)}
+      {value === null ? '…' : formatCount(value)}
     </span>
   )
 }
@@ -159,7 +159,7 @@ function Stat({
 }: {
   icon: React.ReactNode
   label: string
-  value: number
+  value: number | null
 }) {
   return (
     <p className="flex items-center gap-3">
@@ -175,7 +175,9 @@ function Stat({
 }
 
 export function CrawlerStatsTicker({ initial }: { initial: CrawlerStats24h }) {
-  const [stats, setStats] = useState(initial)
+  // A partial count (part of the network unavailable at render time) is never shown:
+  // show a placeholder until the full count arrives.
+  const [stats, setStats] = useState<CrawlerStats24h | null>(initial.complete === false ? null : initial)
 
   useEffect(() => {
     let cancelled = false
@@ -186,12 +188,15 @@ export function CrawlerStatsTicker({ initial }: { initial: CrawlerStats24h }) {
         const res = await fetch('/api/crawler-stats', { cache: 'no-store' })
         if (!res.ok) return
         const next = (await res.json()) as CrawlerStats24h
-        if (!cancelled) setStats(next)
+        if (!cancelled && next.complete !== false) setStats(next)
       } catch {
         // Keep showing the last good numbers on a failed poll.
       }
     }
 
+    // Pages can be served from the CDN with numbers from when they were rendered,
+    // so fetch the current count right away instead of waiting for the first poll.
+    refresh()
     const interval = setInterval(refresh, REFRESH_MS)
     document.addEventListener('visibilitychange', refresh)
 
@@ -218,7 +223,7 @@ export function CrawlerStatsTicker({ initial }: { initial: CrawlerStats24h }) {
         <Stat
           icon={<Sparkles size={18} strokeWidth={2.5} />}
           label="AI Training Crawls"
-          value={stats.aiHits}
+          value={stats?.aiHits ?? null}
         />
 
         <span className="hidden h-8 w-px bg-white/25 sm:block" aria-hidden />
@@ -226,7 +231,7 @@ export function CrawlerStatsTicker({ initial }: { initial: CrawlerStats24h }) {
         <Stat
           icon={<Search size={18} strokeWidth={2.5} />}
           label="Search Engine Crawls"
-          value={stats.seoHits}
+          value={stats?.seoHits ?? null}
         />
 
         <StatsHelpDialog />
