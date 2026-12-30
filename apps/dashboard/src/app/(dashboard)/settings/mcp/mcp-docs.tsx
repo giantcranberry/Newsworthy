@@ -454,15 +454,9 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
         <p>All three are required, and all are re-checked on every request:</p>
         <ol className="list-decimal pl-5 space-y-1">
           <li>
-            <strong>MCP access is enabled</strong> for your account by the Newsworthy team. Ask for it with{' '}
-            <strong>Advanced AI Tools → Request MCP Access</strong> in the side menu; we&apos;ll email you when
-            it&apos;s on.
-          </li>
-          <li>
-            <strong>Agency Features</strong> are on for your account. They&apos;re turned on automatically when MCP access is approved;
-            if you later turn them off in{' '}
-            <a href="/profile" className="text-blue-600 dark:text-blue-400 hover:underline">Profile</a>, MCP stops working until you turn
-            them back on.
+            <strong>MCP access is on</strong> for your account. It is on for every account unless the Newsworthy team
+            has switched it off; if so, ask for it with <strong>Advanced AI Tools → Request MCP Access</strong> in the
+            side menu and we&apos;ll email you when it&apos;s back on.
           </li>
           <li>
             <strong>A way in:</strong> sign in from a chat app (ChatGPT, Claude, Grok), or an active MCP key created under{' '}
@@ -470,7 +464,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           </li>
         </ol>
         <p>
-          If Agency Features are turned off or an administrator disables MCP access, every key and connected app on the account stops working immediately.
+          If an administrator switches MCP access off, every key and connected app on the account stops working immediately.
           The keys are not deleted and work again once access is restored, unless they have expired or been revoked.
         </p>
       </Section>
@@ -938,7 +932,7 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           head={['Status', 'Meaning']}
           rows={[
             ['401', 'Missing, malformed, invalid, expired or revoked key or access token (expired access tokens: refresh and retry)'],
-            ['403', 'Account not eligible: Agency Features off, MCP not enabled, or account inactive'],
+            ['403', 'Account not eligible: MCP switched off by Newsworthy, or account inactive'],
             ['405', 'Method other than POST'],
             ['413', 'Request body too large'],
             ['429', 'Rate limit exceeded; wait for Retry-After seconds'],
@@ -978,9 +972,9 @@ export function McpDocs({ endpoint }: { endpoint: string }) {
           rows={[
             ['"Missing or malformed API key"', <>Check the header is exactly <Code>Authorization: Bearer nw_mcp_…</Code>.</>],
             ['"Invalid API key" or "This API key has expired"', 'Create a new key here and update your assistant.'],
-            ['Account refused (403)', 'Turn on Agency Features in Profile, and ask Newsworthy to enable MCP access.'],
+            ['Account refused (403)', 'MCP access has been switched off for the account. Request it under Advanced AI Tools → Request MCP Access.'],
             ['Sign-in page says the request can\'t be used', 'Remove the connector in the app and add it again with the exact server URL, then try again.'],
-            ['Sign-in page says MCP access isn\'t available', 'Turn on Agency Features in Profile, and ask Newsworthy to enable MCP access for your account.'],
+            ['Sign-in page says MCP access isn\'t available', 'MCP access has been switched off for the account. Request it under Advanced AI Tools → Request MCP Access.'],
             ['A connected app stopped working', 'Its connection expired or was disconnected. Reconnect it in the app and sign in again.'],
             ['A connected app is missing tools', 'You didn\'t allow that permission. Reconnect the app and tick it on the sign-in page.'],
             ['A tool is missing from the assistant (key)', 'The key lacks that permission. Create a key that has it.'],

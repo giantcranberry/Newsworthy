@@ -16,6 +16,7 @@ import { UserInvoicesCard } from './user-invoices-card'
 import { LifetimeSpendDetailsRow, LifetimeSpendProvider } from './lifetime-spend'
 import { McpAccessCard } from './mcp-access-card'
 import { mcpRequestState, type McpRequestState } from '@/lib/mcp/access-requests'
+import { isMcpAccessOn } from '@/lib/mcp/auth'
 
 async function getUserData(userId: number) {
   const user = await db.query.users.findFirst({
@@ -153,7 +154,7 @@ async function getUserData(userId: number) {
       .orderBy(desc(mcpAuditLog.createdAt))
       .limit(10)
     mcp = {
-      enabled: !!access?.enabled,
+      enabled: isMcpAccessOn(access?.enabled),
       requestState: mcpRequestState(access),
       requestedAt: access?.requestedAt ? access.requestedAt.toISOString() : null,
       requestNote: access?.requestNote ?? null,
@@ -359,7 +360,6 @@ export default async function UserDetailPage({
           {isAdmin && (
             <McpAccessCard
               userId={user.id}
-              isAgency={user.isAgency}
               mcpEnabled={mcp.enabled}
               requestState={mcp.requestState}
               requestedAt={mcp.requestedAt}

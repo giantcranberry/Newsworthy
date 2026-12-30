@@ -3,9 +3,9 @@
 //             apps/dashboard/drizzle/manual/2026-12-18-mcp-oauth.sql (OAuth sign-in)
 //
 // Access is layered, and every layer is re-checked on each request:
-//   1. mcp_account_access.enabled — switched on by a platform admin (never by the user)
-//   2. users.is_agency            — the account must have agency features turned on
-//   3. mcp_api_keys               — account-level keys with scopes, an optional brand
+//   1. mcp_account_access.enabled — on for every account; a platform admin can switch
+//                                   it off (no row = on; only enabled = FALSE is off)
+//   2. mcp_api_keys               — account-level keys with scopes, an optional brand
 //                                   allow-list, an expiry, and instant revocation
 //
 // The admin switch lives in its own table (not a users column) so the users
@@ -17,7 +17,7 @@ import { users } from './users'
 
 export const mcpAccountAccess = pgTable('mcp_account_access', {
   userId: integer('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
-  enabled: boolean('enabled').notNull().default(false),
+  enabled: boolean('enabled').notNull().default(true),
   enabledAt: timestamp('enabled_at'),
   enabledBy: integer('enabled_by'),
   updatedAt: timestamp('updated_at').defaultNow().notNull(),

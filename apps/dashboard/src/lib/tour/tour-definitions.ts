@@ -1362,9 +1362,9 @@ const profileTour: TourDefinition = {
     {
       id: "profile-agency",
       target: "profile-agency",
-      title: "Agency Features",
+      title: "Multi Brand Features",
       description:
-        "Toggle agency mode to enable advanced features like team logins, client pay, client reporting, and other multi-account capabilities.",
+        "Toggle Multi Brand Features to enable team logins, client pay, client reporting, and other multi-brand capabilities.",
       position: "bottom",
     },
     {

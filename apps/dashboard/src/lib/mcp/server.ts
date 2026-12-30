@@ -14,7 +14,7 @@ export const SUPPORTED_PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11
 export const SERVER_INFO = { name: 'newsworthy-mcp', title: 'Newsworthy', version: '1.0.0' }
 
 const SERVER_INSTRUCTIONS = [
-  'Newsworthy MCP for agency accounts: maintain brand profiles and submit press releases to the editorial queue.',
+  'Newsworthy MCP: maintain brand profiles and submit press releases to the editorial queue.',
   'Typical flow: list_brands (or create_brand) -> upload_brand_logo + add_contact + update_brand (newsroom title/description) until get_brand readiness is complete',
   '-> create_press_release -> attach_release_image (news images) + set_release_social_image -> submit_press_release.',
   'Press releases need a credit: check get_credits. Submission goes straight to editors and skips stakeholder approval.',

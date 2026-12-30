@@ -68,21 +68,25 @@ export function extractMcpKey(request: Request): string | null {
 // ── Account gate ──
 
 /**
+ * MCP is on for every account unless a platform admin has switched it off:
+ * no mcp_account_access row (null) means on; only enabled = FALSE means off.
+ */
+export function isMcpAccessOn(enabled: boolean | null | undefined): boolean {
+  return enabled !== false
+}
+
+/**
  * The account-level requirements, re-checked on every request so that an admin
- * switching MCP off (or an account losing agency features) cuts off all of its
- * keys immediately.
+ * switching MCP off cuts off all of its keys immediately. Multi Brand Features
+ * (users.is_agency) is deliberately not part of the gate.
  */
 export function accountGateError(user: {
-  isAgency: boolean
-  mcpEnabled: boolean | null // null = no mcp_account_access row
+  mcpEnabled: boolean | null // null = no mcp_account_access row, which means on
   isDeleted: boolean
 }): string | null {
   if (user.isDeleted) return 'This account is no longer active.'
-  if (!user.mcpEnabled) {
-    return 'MCP access has not been enabled for this account. Request it in the Newsworthy dashboard under Advanced AI Tools → Request MCP Access.'
-  }
-  if (!user.isAgency) {
-    return 'MCP access requires an agency account. Turn Agency Features back on in your Newsworthy profile.'
+  if (!isMcpAccessOn(user.mcpEnabled)) {
+    return 'MCP access has been turned off for this account. Request it again in the Newsworthy dashboard under Advanced AI Tools → Request MCP Access.'
   }
   return null
 }
@@ -143,7 +147,6 @@ async function contextForKey(match: typeof mcpApiKeys.$inferSelect, scopes: McpS
     .select({
       id: users.id,
       email: users.email,
-      isAgency: users.isAgency,
       mcpEnabled: mcpAccountAccess.enabled,
       isDeleted: users.isDeleted,
     })

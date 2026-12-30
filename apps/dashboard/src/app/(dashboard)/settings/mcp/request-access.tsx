@@ -91,7 +91,6 @@ export function RequestAccess({
             'Connect ChatGPT, Claude, Grok, Cursor and other AI tools to your account',
             'Let them set up brands, upload images and draft press releases',
             'Every submitted release is still reviewed by a Newsworthy editor',
-            'Approval also turns on Agency Features for your account',
           ].map((t) => (
             <li key={t} className="flex items-start gap-2">
               <CheckCircle2 className="h-4 w-4 text-green-600 dark:text-green-400 shrink-0 mt-0.5" />

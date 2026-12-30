@@ -179,7 +179,7 @@ export const brandTools = [
     name: 'create_brand',
     title: 'Create brand',
     description:
-      'Create a new brand (company profile) in the agency account. A brand needs a website, logo, at least one PR contact and a newsroom title/description before press releases can be created: follow up with upload_brand_logo, add_contact and update_brand. Not available to keys restricted to specific brands.',
+      'Create a new brand (company profile) in the account. A brand needs a website, logo, at least one PR contact and a newsroom title/description before press releases can be created: follow up with upload_brand_logo, add_contact and update_brand. Not available to keys restricted to specific brands.',
     scope: 'brands:write',
     input: z.object({
       name: z.string().min(1).max(100).describe('Brand / company name'),

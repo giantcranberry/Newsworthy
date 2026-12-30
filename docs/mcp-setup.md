@@ -1,24 +1,18 @@
 # Setting Up a User for the Newsworthy MCP
 
-This covers what a user and an admin each need to do before the user can connect an AI assistant to Newsworthy.
+This covers what a user needs to do before connecting an AI assistant to Newsworthy.
 
-Both steps are required. The user cannot connect until both are done.
+MCP access is on for every account by default. Nothing is needed from an admin unless it has been switched off for the account.
 
-## Step 1: The user turns on Agency Features
-
-1. Open **Profile** (`/profile`).
-2. In the amber **Agency Features** card, turn on **Enable Agency Features**.
-3. Save.
-
-## Step 2: An admin enables MCP for the user
+## Step 1 (only if MCP was switched off): An admin turns MCP back on
 
 1. Go to **Admin → Users** and open the user.
 2. Find the **MCP Access** card.
-3. Click **Enable**.
+3. Click **Enable MCP**.
 
-The card should show Agency Features as **On** and MCP as enabled.
+The card should show MCP as **Active**. Admins can also use this card to switch MCP off for an account.
 
-## Step 3: The user creates a key
+## Step 2: The user creates a key
 
 1. Open **MCP Access** (`/settings/mcp`).
 2. Click **Create MCP Key**.
@@ -29,7 +23,7 @@ The card should show Agency Features as **On** and MCP as enabled.
    - an expiry (30, 90, 180 or 365 days)
 4. Click **Create Key** and copy it right away. **It is shown only once.**
 
-## Step 4: The user connects their assistant
+## Step 3: The user connects their assistant
 
 The server address is:
 
@@ -41,7 +35,7 @@ Every request needs the header `Authorization: Bearer nw_mcp_YOUR_KEY`.
 
 For Claude Code, Cursor and other clients, see [mcp-client-guide.md](./mcp-client-guide.md).
 
-## Step 5: Test the connection
+## Step 4: Test the connection
 
 Ask the assistant: **"List my Newsworthy brands."**
 
@@ -51,7 +45,7 @@ If it returns the user's brands, the setup is complete.
 
 | Symptom | Likely cause |
 |---|---|
-| `/settings/mcp` says the account isn't eligible | Agency Features is off, or the admin hasn't enabled MCP. |
+| `/settings/mcp` says the account isn't eligible | An admin switched MCP off for the account, or the account is inactive. |
 | Key creation fails | Same as above. The page shows which requirement is missing. |
 | "Missing or malformed API key" | The header is missing or has a typo. It must be `Bearer nw_mcp_...`. |
 | "Invalid, expired or revoked" | The key has expired or been revoked. Create a new one. |

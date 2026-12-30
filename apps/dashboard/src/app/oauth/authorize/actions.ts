@@ -60,7 +60,7 @@ export async function approveConsent(decision: ConsentDecision): Promise<Consent
   const { check, userId } = r
 
   const [user] = await db
-    .select({ isAgency: users.isAgency, mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
+    .select({ mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
     .from(users)
     .leftJoin(mcpAccountAccess, eq(mcpAccountAccess.userId, users.id))
     .where(eq(users.id, userId))

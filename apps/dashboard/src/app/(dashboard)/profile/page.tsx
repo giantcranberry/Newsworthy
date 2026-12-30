@@ -2,6 +2,7 @@ import { createHash } from 'crypto'
 import { getEffectiveSession } from '@/lib/auth'
 import { db } from '@/db'
 import { users, userProfiles, mcpAccountAccess } from '@/db/schema'
+import { isMcpAccessOn } from '@/lib/mcp/auth'
 import { eq } from 'drizzle-orm'
 import { ProfileForm } from './profile-form'
 
@@ -18,7 +19,7 @@ async function getUserProfile(userId: number) {
     where: eq(mcpAccountAccess.userId, userId),
   })
 
-  return { user, profile, mcpEnabled: !!mcpAccess?.enabled }
+  return { user, profile, mcpEnabled: isMcpAccessOn(mcpAccess?.enabled) }
 }
 
 export default async function ProfilePage() {

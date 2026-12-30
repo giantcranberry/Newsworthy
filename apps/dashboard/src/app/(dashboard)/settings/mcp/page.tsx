@@ -6,7 +6,7 @@ import { company, mcpAccountAccess, mcpApiKeys, mcpOauthClients, users } from '@
 import { and, desc, eq, inArray, isNotNull, isNull } from 'drizzle-orm'
 import { getUserCompanyIds } from '@/lib/team-auth'
 import { getAppBaseUrl } from '@/lib/email'
-import { accountGateError } from '@/lib/mcp/auth'
+import { accountGateError, isMcpAccessOn } from '@/lib/mcp/auth'
 import { MCP_SCOPES, normalizeScopes, withBaselineScopes } from '@/lib/mcp/scopes'
 import { Card, CardContent } from '@/components/ui/card'
 import { McpKeysClient } from './mcp-keys-client'
@@ -23,7 +23,6 @@ export default async function McpAccessPage() {
 
   const [user] = await db
     .select({
-      isAgency: users.isAgency,
       mcpEnabled: mcpAccountAccess.enabled,
       isDeleted: users.isDeleted,
       requestedAt: mcpAccountAccess.requestedAt,
@@ -36,7 +35,7 @@ export default async function McpAccessPage() {
 
   const blocked = user ? accountGateError(user) : 'Account not found.'
   // Not enabled yet: offer the request form instead of a dead end.
-  const requestState = user && !user.isDeleted && !user.mcpEnabled
+  const requestState = user && !user.isDeleted && !isMcpAccessOn(user.mcpEnabled)
     ? mcpRequestState({ enabled: false, requestedAt: user.requestedAt, declinedAt: user.declinedAt })
     : null
   const endpoint = `${getAppBaseUrl()}/api/mcp`
@@ -62,14 +61,6 @@ export default async function McpAccessPage() {
         <Card>
           <CardContent className="py-8 text-center text-gray-600 dark:text-gray-400 space-y-2">
             <p>{blocked}</p>
-            {user && !user.isAgency && (
-              <p>
-                <Link href="/profile" className="text-blue-600 dark:text-blue-400 hover:underline">
-                  Open your profile
-                </Link>{' '}
-                to turn on Agency Features.
-              </p>
-            )}
           </CardContent>
         </Card>
       ) : (

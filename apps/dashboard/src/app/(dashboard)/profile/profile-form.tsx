@@ -457,19 +457,19 @@ export function ProfileForm({ email, hasPassword, avatar: initialAvatar, gravata
         </CardContent>
       </Card>
 
-      {/* Agency Features & Password */}
+      {/* Multi Brand Features & Password */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         <Card data-tour="profile-agency" className="border-amber-300 bg-amber-50">
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-amber-900">
               <Building2 className="h-5 w-5 text-amber-600" />
-              Agency Features
+              Multi Brand Features
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
               <div>
-                <p className="font-medium text-amber-900">Enable Agency Features</p>
+                <p className="font-medium text-amber-900">Enable Multi Brand Features</p>
                 <p className="text-sm text-amber-700 dark:text-amber-400">
                   Gives you the ability to add and manage team member permissions. This will also enable Client Pay, a feature that allows you to select services for your client, but allowing them to make online payment.
                 </p>
@@ -489,10 +489,8 @@ export function ProfileForm({ email, hasPassword, avatar: initialAvatar, gravata
                   <p className="font-medium text-amber-900">MCP Access &amp; API Keys</p>
                   <p className="text-sm text-amber-700 dark:text-amber-400">
                     {!mcpEnabled
-                      ? 'Not yet enabled for this account. Request access to connect ChatGPT, Claude, Grok and other AI tools.'
-                      : !initialIsAgency
-                        ? 'Requires Agency Features (save your profile after turning them on).'
-                        : 'Connect ChatGPT, Claude, Grok, Cursor or your own agent.'}
+                      ? 'MCP has been turned off for this account. Request access to connect ChatGPT, Claude, Grok and other AI tools.'
+                      : 'Connect ChatGPT, Claude, Grok, Cursor or your own agent.'}
                   </p>
                 </div>
               </div>

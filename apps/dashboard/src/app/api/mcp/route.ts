@@ -14,9 +14,9 @@ import {
 //
 //   POST /api/mcp   Authorization: Bearer nw_mcp_...
 //
-// Access requires ALL of: an MCP API key (Settings > MCP Access), an account
-// with agency features on, and MCP enabled for the account by a Newsworthy
-// admin. Each is re-checked on every request.
+// Access requires an MCP API key or OAuth token and an active account whose MCP
+// access hasn't been switched off by a Newsworthy admin (it is on by default).
+// Both are re-checked on every request.
 
 export const runtime = 'nodejs'
 export const maxDuration = 60

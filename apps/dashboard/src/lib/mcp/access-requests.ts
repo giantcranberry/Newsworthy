@@ -17,8 +17,8 @@ export function mcpRequestState(row: {
   requestedAt: Date | null
   declinedAt: Date | null
 } | null | undefined): McpRequestState {
-  if (!row) return 'none'
-  if (row.enabled) return 'enabled'
+  // No row, or no explicit "off", means MCP is on (see isMcpAccessOn).
+  if (!row || row.enabled !== false) return 'enabled'
   const requested = row.requestedAt?.getTime() ?? 0
   const declined = row.declinedAt?.getTime() ?? 0
   if (requested && requested > declined) return 'pending'
@@ -40,7 +40,6 @@ export async function notifyAdminsOfMcpRequest(p: { userId: number; name: string
       subject: `MCP access request: ${p.name} (${p.email})`,
       html: `<p><strong>${escapeHtml(p.name)}</strong> (${escapeHtml(p.email)}) asked for MCP access.</p>
 ${p.note ? `<p><strong>What they'll use it for:</strong><br>${escapeHtml(p.note).replace(/\n/g, '<br>')}</p>` : ''}
-<p>Enabling MCP also turns on Agency Features for the account.</p>
 <p><a href="${adminUrl}">Review the request</a></p>`,
       text: `${p.name} (${p.email}) asked for MCP access.\n${p.note ? `\nWhat they'll use it for:\n${p.note}\n` : ''}\nReview: ${adminUrl}`,
     })

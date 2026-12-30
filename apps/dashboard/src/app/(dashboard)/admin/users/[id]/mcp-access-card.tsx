@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
-import { AlertCircle, Loader2, PlugZap } from 'lucide-react'
+import { Loader2, PlugZap } from 'lucide-react'
 
 interface AuditRow {
   id: number
@@ -17,7 +17,6 @@ interface AuditRow {
 
 interface McpAccessCardProps {
   userId: number
-  isAgency: boolean
   mcpEnabled: boolean
   requestState: 'enabled' | 'pending' | 'declined' | 'none'
   requestedAt: string | null
@@ -31,7 +30,6 @@ interface McpAccessCardProps {
 
 export function McpAccessCard({
   userId,
-  isAgency,
   mcpEnabled,
   requestState,
   requestedAt,
@@ -68,7 +66,6 @@ export function McpAccessCard({
     }
   }
 
-  const live = mcpEnabled && isAgency
 
   return (
     <Card>
@@ -76,7 +73,7 @@ export function McpAccessCard({
         <CardTitle className="text-base flex items-center gap-2">
           <PlugZap className="h-4 w-4" />
           MCP Access
-          <Badge variant={live ? 'default' : 'secondary'}>{live ? 'Active' : mcpEnabled ? 'Enabled, not agency' : 'Off'}</Badge>
+          <Badge variant={mcpEnabled ? 'default' : 'secondary'}>{mcpEnabled ? 'Active' : 'Off'}</Badge>
           {requestState === 'pending' && (
             <Badge className="bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300 hover:bg-amber-100">Access requested</Badge>
           )}
@@ -84,9 +81,8 @@ export function McpAccessCard({
       </CardHeader>
       <CardContent className="text-sm space-y-3">
         <p className="text-gray-500 dark:text-gray-400">
-          Lets this agency account manage brands and submit press releases to the editorial queue through the MCP API,
-          skipping stakeholder approval. Requires both this switch and Agency Features on the account; enabling MCP
-          turns Agency Features on if they are off.
+          Lets this account manage brands and submit press releases to the editorial queue through the MCP API,
+          skipping stakeholder approval. MCP is on for every account unless switched off here.
         </p>
 
         {requestState === 'pending' && (
@@ -103,21 +99,10 @@ export function McpAccessCard({
           <p className="text-xs text-gray-500 dark:text-gray-400">Last request declined {new Date(declinedAt).toLocaleString()}.</p>
         )}
 
-        <p>
-          <span className="text-gray-500 dark:text-gray-400">Agency features:</span>{' '}
-          <strong>{isAgency ? 'On' : 'Off'}</strong>
-        </p>
         {mcpEnabled && (
           <p className="text-xs text-gray-500 dark:text-gray-400">
             Enabled{enabledAt ? ` ${new Date(enabledAt).toLocaleString()}` : ''}
             {enabledByEmail ? ` by ${enabledByEmail}` : ''}. Active keys: {activeKeyCount}.
-          </p>
-        )}
-        {mcpEnabled && !isAgency && (
-          <p className="flex items-start gap-2 text-amber-700 dark:text-amber-400 text-xs">
-            <AlertCircle className="h-4 w-4 shrink-0" />
-            Agency Features are off for this account, so MCP calls are refused. Turn them back on in the user&apos;s profile, or
-            disable and re-enable MCP here.
           </p>
         )}
 

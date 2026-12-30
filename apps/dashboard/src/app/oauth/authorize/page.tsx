@@ -74,7 +74,7 @@ export default async function AuthorizePage({ searchParams }: { searchParams: Pr
   const userId = parseInt(effective?.user?.id || '0')
 
   const [user] = await db
-    .select({ email: users.email, isAgency: users.isAgency, mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
+    .select({ email: users.email, mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
     .from(users)
     .leftJoin(mcpAccountAccess, eq(mcpAccountAccess.userId, users.id))
     .where(eq(users.id, userId))

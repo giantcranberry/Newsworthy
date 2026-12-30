@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   })
 
   if (!user?.isAgency) {
-    return NextResponse.json({ error: 'Agency account required' }, { status: 403 })
+    return NextResponse.json({ error: 'Multi Brand Features required. Turn them on in your profile.' }, { status: 403 })
   }
 
   try {

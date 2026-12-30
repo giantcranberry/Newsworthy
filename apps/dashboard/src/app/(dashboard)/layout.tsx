@@ -30,7 +30,7 @@ async function canUserCreateContent(userId: number): Promise<boolean> {
 /** MCP is on when the account passes the same gate the MCP endpoint enforces. */
 async function isMcpEnabled(userId: number): Promise<boolean> {
   const [user] = await db
-    .select({ isAgency: users.isAgency, mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
+    .select({ mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
     .from(users)
     .leftJoin(mcpAccountAccess, eq(mcpAccountAccess.userId, users.id))
     .where(eq(users.id, userId))

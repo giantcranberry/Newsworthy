@@ -154,7 +154,7 @@ export default async function CompaniesPage() {
     }
   }
 
-  // Check which companies have agency features (owner has isAgency)
+  // Check which companies have Multi Brand Features (owner has isAgency)
   const ownerIds = [...new Set(companies.map((c) => c.userId))];
   const agencyRecord: Record<number, boolean> = {};
   if (ownerIds.length > 0) {

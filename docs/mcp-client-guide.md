@@ -36,11 +36,10 @@ Submitted releases go straight to our editors and **skip stakeholder approval**.
 
 ## Before you start
 
-MCP access is turned on by a Newsworthy administrator for each account. You need all three of these:
+MCP access is on for every Newsworthy account by default. You need both of these:
 
-1. **Agency Features** are on for your account.
-2. **MCP access is enabled** for your account. If you don't see it, ask your Newsworthy contact to enable it.
-3. **A way in:** sign in from a chat app (ChatGPT, Claude, Grok), or an MCP key that you create yourself (see below).
+1. **MCP access is on** for your account. It is unless Newsworthy has switched it off; if so, request it under Advanced AI Tools → Request MCP Access.
+2. **A way in:** sign in from a chat app (ChatGPT, Claude, Grok), or an MCP key that you create yourself (see below).
 
 If **Advanced AI Tools → Manage MCP** says your account isn't eligible, use **Advanced AI Tools → Request MCP Access**. The full documentation is under **Advanced AI Tools → Documentation** (`/settings/mcp/docs`).
 
@@ -397,10 +396,10 @@ If an editor returns a release, it goes back to draft. Ask your assistant to run
 |---|---|
 | Assistant reports "Missing or malformed API key" | Check that the header is `Authorization: Bearer nw_mcp_...` with no extra characters. |
 | Assistant reports the key is invalid, expired or revoked | Create a new key in MCP Access and update your assistant's configuration. |
-| Access is refused for the account | Confirm Agency Features are on and MCP access is enabled. Contact your Newsworthy contact if not. |
+| Access is refused for the account | MCP access was switched off for the account. Request it in the dashboard or contact your Newsworthy contact. |
 | A tool is missing from the assistant | The key doesn't have the permission for it. Create a new key with the right permissions. |
 | Sign-in page says the request can't be used | Remove the connector in the app and add it again with the exact server URL. |
-| Sign-in page says MCP access isn't available | Turn on Agency Features in Profile, and ask your Newsworthy contact to enable MCP access. |
+| Sign-in page says MCP access isn't available | MCP access was switched off for the account. Request it under Advanced AI Tools → Request MCP Access. |
 | A connected app stopped working | Its connection expired or was disconnected. Reconnect it in the app and sign in again. |
 | A connected app is missing tools | You didn't allow that permission. Reconnect the app and tick it on the sign-in page. |
 | Brand not found | The key may be limited to other brands. Check the key's brand limit, or use `list_brands` to see what the key can reach. |

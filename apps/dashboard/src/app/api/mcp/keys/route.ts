@@ -15,7 +15,7 @@ import {
 
 // Self-service management of MCP API keys. Uses the effective session, so an
 // admin impersonating a user creates and revokes keys on that user's account.
-// The account must have agency features AND have been enabled for MCP by an admin.
+// The account must be active, with MCP access not switched off by an admin.
 
 async function requireMcpAccount() {
   const session = await getEffectiveSession()
@@ -24,7 +24,7 @@ async function requireMcpAccount() {
   }
   const userId = parseInt(session.user.id)
   const [user] = await db
-    .select({ isAgency: users.isAgency, mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
+    .select({ mcpEnabled: mcpAccountAccess.enabled, isDeleted: users.isDeleted })
     .from(users)
     .leftJoin(mcpAccountAccess, eq(mcpAccountAccess.userId, users.id))
     .where(eq(users.id, userId))

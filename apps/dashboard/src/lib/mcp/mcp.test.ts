@@ -29,15 +29,17 @@ describe('api keys', () => {
 })
 
 describe('account gate', () => {
-  const base = { isAgency: true, mcpEnabled: true, isDeleted: false }
-  test('requires agency features AND admin enablement', () => {
+  const base = { mcpEnabled: true, isDeleted: false }
+  test('blocks only switched-off or deleted accounts', () => {
     expect(accountGateError(base)).toBeNull()
-    expect(accountGateError({ ...base, isAgency: false })).toContain('agency')
-    expect(accountGateError({ ...base, mcpEnabled: false })).toContain('not been enabled')
+    expect(accountGateError({ ...base, mcpEnabled: false })).toContain('turned off')
     expect(accountGateError({ ...base, isDeleted: true })).toContain('no longer active')
   })
-  test('an admin enabling MCP is not enough without agency features', () => {
-    expect(accountGateError({ isAgency: false, mcpEnabled: true, isDeleted: false })).not.toBeNull()
+  test('no access row means MCP is on', () => {
+    expect(accountGateError({ ...base, mcpEnabled: null })).toBeNull()
+  })
+  test('Multi Brand Features are not part of the gate', () => {
+    expect(accountGateError({ ...base, isAgency: false } as Parameters<typeof accountGateError>[0])).toBeNull()
   })
 })
 
